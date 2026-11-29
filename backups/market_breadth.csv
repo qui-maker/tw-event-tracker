@@ -6,3 +6,8 @@ trade_date,market,advances,declines,unchanged,limit_up,limit_down,source,source_
 2026-11-18,TWSE,492,520,71,21,4,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261118&type=ALLBUT0999,2026-11-18 08:23:26.974180+00:00
 2026-11-19,TWSE,67,993,25,1,128,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261119&type=ALLBUT0999,2026-11-19 06:52:23.309781+00:00
 2026-11-20,TWSE,16,1058,11,4,179,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261120&type=ALLBUT0999,2026-11-20 08:23:57.640450+00:00
+2026-11-23,TWSE,652,362,72,43,9,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261123&type=ALLBUT0999,2026-11-23 07:15:18.246279+00:00
+2026-11-24,TWSE,1053,26,6,335,4,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261124&type=ALLBUT0999,2026-11-24 07:52:45.231816+00:00
+2026-11-25,TWSE,39,1033,14,4,46,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261125&type=ALLBUT0999,2026-11-25 07:54:36.931681+00:00
+2026-11-26,TWSE,971,83,32,57,3,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261126&type=ALLBUT0999,2026-11-26 07:54:09.431136+00:00
+2026-11-27,TWSE,438,551,97,20,5,證交所 MI_INDEX,https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date=20261127&type=ALLBUT0999,2026-11-27 07:51:56.091851+00:00
