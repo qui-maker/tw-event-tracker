@@ -8621,6 +8621,7 @@ SOX,2025-03-05,4700.79,Yahoo Finance（非官方）,https://finance.yahoo.com/qu
 SOX,2025-03-06,4487.8501,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-03-07,4629.5898,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-03-10,4405.0898,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
+SPX,2026-11-30,7344.73,FRED,https://fred.stlouisfed.org/series/SP500,2026-12-01 09:04:24.592221+00:00
 SOX,2025-03-11,4374.0698,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-03-12,4481.02,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-03-13,4453.2402,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
@@ -8686,6 +8687,7 @@ SOX,2025-06-06,5038.0601,Yahoo Finance（非官方）,https://finance.yahoo.com/
 SOX,2025-06-09,5136.6602,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-06-10,5242.5,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-06-11,5232.5298,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
+SPX,2026-12-02,7401.26,FRED,https://fred.stlouisfed.org/series/SP500,2026-12-03 09:10:02.062921+00:00
 SOX,2025-06-12,5249.1499,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-06-13,5112.2402,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
 SOX,2025-06-16,5267.2998,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-13 04:05:13.024021+00:00
@@ -12959,3 +12961,82 @@ SOX,2026-11-27,9186.7061,Yahoo Finance（非官方）,https://finance.yahoo.com/
 TSM_ADR,2026-11-27,353.34,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-11-27 22:41:26.341268+00:00
 NASDAQ,2026-11-27,24129.5,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-11-28 08:18:55.995679+00:00
 FED_RATE,2026-11-28,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-11-28 22:29:09.922702+00:00
+FED_RATE,2026-11-29,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-11-29 22:32:20.956577+00:00
+DXY,2026-11-29,104.035,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-11-29 22:32:20.956577+00:00
+NIKKEI,2026-11-30,60070.75,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^N225,2026-11-30 08:14:05.983218+00:00
+DXY,2026-11-30,104.216,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-11-30 08:14:05.983218+00:00
+GOLD,2026-11-30,3686.8999,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/GC=F,2026-11-30 08:14:05.983218+00:00
+VIX,2026-11-30,23.29,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^VIX,2026-11-30 08:56:03.676144+00:00
+FED_RATE,2026-11-30,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-11-30 22:52:56.914298+00:00
+EFFR,2026-11-27,3.88,FRED,https://fred.stlouisfed.org/series/DFF,2026-11-30 22:52:56.914298+00:00
+US2Y,2026-11-27,4.69,FRED,https://fred.stlouisfed.org/series/DGS2,2026-11-30 22:52:56.914298+00:00
+US10Y,2026-11-27,4.94,FRED,https://fred.stlouisfed.org/series/DGS10,2026-11-30 22:52:56.914298+00:00
+USD_BROAD,2026-11-23,124.0404,FRED,https://fred.stlouisfed.org/series/DTWEXBGS,2026-11-30 22:52:56.914298+00:00
+USD_BROAD,2026-11-24,123.9998,FRED,https://fred.stlouisfed.org/series/DTWEXBGS,2026-11-30 22:52:56.914298+00:00
+USD_BROAD,2026-11-25,124.1034,FRED,https://fred.stlouisfed.org/series/DTWEXBGS,2026-11-30 22:52:56.914298+00:00
+USD_BROAD,2026-11-27,123.9881,FRED,https://fred.stlouisfed.org/series/DTWEXBGS,2026-11-30 22:52:56.914298+00:00
+USDTWD,2026-11-23,32.87,FRED,https://fred.stlouisfed.org/series/DEXTAUS,2026-11-30 22:52:56.914298+00:00
+SPX,2026-11-27,7297.49,FRED,https://fred.stlouisfed.org/series/SP500,2026-11-30 22:52:56.914298+00:00
+SOX,2026-11-30,9438.709,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-11-30 22:52:56.914298+00:00
+TSM_ADR,2026-11-30,365.37,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-11-30 22:52:56.914298+00:00
+NASDAQ,2026-11-30,24479.21,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-12-01 09:04:24.592221+00:00
+NIKKEI,2026-12-01,60355.8516,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^N225,2026-12-01 09:04:24.592221+00:00
+VIX,2026-12-01,21.35,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^VIX,2026-12-01 09:04:24.592221+00:00
+DXY,2026-12-01,104.187,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-12-01 09:04:24.592221+00:00
+GOLD,2026-12-01,3679.8,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/GC=F,2026-12-01 09:04:24.592221+00:00
+FED_RATE,2026-12-01,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-12-01 23:27:21.524603+00:00
+EFFR,2026-11-28,3.88,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-01 23:27:21.524603+00:00
+EFFR,2026-11-29,3.88,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-01 23:27:21.524603+00:00
+EFFR,2026-11-30,3.89,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-01 23:27:21.524603+00:00
+US2Y,2026-11-30,4.74,FRED,https://fred.stlouisfed.org/series/DGS2,2026-12-01 23:27:21.524603+00:00
+US10Y,2026-11-30,4.93,FRED,https://fred.stlouisfed.org/series/DGS10,2026-12-01 23:27:21.524603+00:00
+SOX,2026-12-01,9883.1855,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-12-01 23:27:21.524603+00:00
+TSM_ADR,2026-12-01,378.32,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-12-01 23:27:21.524603+00:00
+NASDAQ,2026-12-01,24800.05,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-12-02 09:02:45.187693+00:00
+NIKKEI,2026-12-02,60632.7305,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^N225,2026-12-02 09:02:45.187693+00:00
+VIX,2026-12-02,19.8,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^VIX,2026-12-02 09:02:45.187693+00:00
+DXY,2026-12-02,104.726,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-12-02 09:02:45.187693+00:00
+GOLD,2026-12-02,3644.6001,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/GC=F,2026-12-02 09:02:45.187693+00:00
+FED_RATE,2026-12-02,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-12-02 23:37:03.985934+00:00
+EFFR,2026-12-01,3.89,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-02 23:37:03.985934+00:00
+US2Y,2026-12-01,4.84,FRED,https://fred.stlouisfed.org/series/DGS2,2026-12-02 23:37:03.985934+00:00
+US10Y,2026-12-01,5.06,FRED,https://fred.stlouisfed.org/series/DGS10,2026-12-02 23:37:03.985934+00:00
+WTI,2026-11-25,84.02,FRED,https://fred.stlouisfed.org/series/DCOILWTICO,2026-12-02 23:37:03.985934+00:00
+WTI,2026-11-27,83.44,FRED,https://fred.stlouisfed.org/series/DCOILWTICO,2026-12-02 23:37:03.985934+00:00
+WTI,2026-11-30,82.77,FRED,https://fred.stlouisfed.org/series/DCOILWTICO,2026-12-02 23:37:03.985934+00:00
+WTI,2026-12-01,86.72,FRED,https://fred.stlouisfed.org/series/DCOILWTICO,2026-12-02 23:37:03.985934+00:00
+BRENT,2026-11-25,96.11,FRED,https://fred.stlouisfed.org/series/DCOILBRENTEU,2026-12-02 23:37:03.985934+00:00
+BRENT,2026-11-26,98.14,FRED,https://fred.stlouisfed.org/series/DCOILBRENTEU,2026-12-02 23:37:03.985934+00:00
+BRENT,2026-11-27,99.91,FRED,https://fred.stlouisfed.org/series/DCOILBRENTEU,2026-12-02 23:37:03.985934+00:00
+BRENT,2026-11-30,99.13,FRED,https://fred.stlouisfed.org/series/DCOILBRENTEU,2026-12-02 23:37:03.985934+00:00
+BRENT,2026-12-01,98.28,FRED,https://fred.stlouisfed.org/series/DCOILBRENTEU,2026-12-02 23:37:03.985934+00:00
+SPX,2026-12-01,7404.2,FRED,https://fred.stlouisfed.org/series/SP500,2026-12-02 23:37:03.985934+00:00
+SOX,2026-12-02,9626.7979,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-12-02 23:37:03.985934+00:00
+TSM_ADR,2026-12-02,370.61,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-12-02 23:37:03.985934+00:00
+NASDAQ,2026-12-02,24689.01,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-12-03 09:10:02.062921+00:00
+NIKKEI,2026-12-03,61609.8984,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^N225,2026-12-03 09:10:02.062921+00:00
+VIX,2026-12-03,19.02,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^VIX,2026-12-03 09:10:02.062921+00:00
+DXY,2026-12-03,105.004,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-12-03 09:10:02.062921+00:00
+GOLD,2026-12-03,3677.1001,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/GC=F,2026-12-03 09:10:02.062921+00:00
+FED_RATE,2026-12-03,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-12-03 23:28:02.032035+00:00
+EFFR,2026-12-02,3.89,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-03 23:28:02.032035+00:00
+US2Y,2026-12-02,4.86,FRED,https://fred.stlouisfed.org/series/DGS2,2026-12-03 23:28:02.032035+00:00
+US10Y,2026-12-02,5.07,FRED,https://fred.stlouisfed.org/series/DGS10,2026-12-03 23:28:02.032035+00:00
+SOX,2026-12-03,10002.2939,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-12-03 23:28:02.032035+00:00
+TSM_ADR,2026-12-03,376.05,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-12-03 23:28:02.032035+00:00
+NASDAQ,2026-12-03,24773.02,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-12-04 07:56:52.830537+00:00
+NIKKEI,2026-12-04,59944.7305,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^N225,2026-12-04 07:56:52.830537+00:00
+DXY,2026-12-04,105.181,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/DX-Y.NYB,2026-12-04 07:56:52.830537+00:00
+GOLD,2026-12-04,3657.6001,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/GC=F,2026-12-04 07:56:52.830537+00:00
+VIX,2026-12-04,21.43,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^VIX,2026-12-04 08:37:08.196247+00:00
+FED_RATE,2026-12-04,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-12-04 22:39:40.418897+00:00
+EFFR,2026-12-03,3.89,FRED,https://fred.stlouisfed.org/series/DFF,2026-12-04 22:39:40.418897+00:00
+US2Y,2026-12-03,4.86,FRED,https://fred.stlouisfed.org/series/DGS2,2026-12-04 22:39:40.418897+00:00
+US10Y,2026-12-03,5.08,FRED,https://fred.stlouisfed.org/series/DGS10,2026-12-04 22:39:40.418897+00:00
+US_UNRATE,2026-11-01,4.0,FRED,https://fred.stlouisfed.org/series/UNRATE,2026-12-04 22:39:40.418897+00:00
+US_NFP,2026-11-01,159209.0,FRED,https://fred.stlouisfed.org/series/PAYEMS,2026-12-04 22:39:40.418897+00:00
+SPX,2026-12-03,7405.98,FRED,https://fred.stlouisfed.org/series/SP500,2026-12-04 22:39:40.418897+00:00
+SOX,2026-12-04,9362.4824,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/^SOX,2026-12-04 22:39:40.418897+00:00
+TSM_ADR,2026-12-04,358.41,Yahoo Finance（非官方）,https://finance.yahoo.com/quote/TSM,2026-12-04 22:39:40.418897+00:00
+NASDAQ,2026-12-04,24186.78,FRED,https://fred.stlouisfed.org/series/NASDAQCOM,2026-12-05 08:23:08.070946+00:00
+FED_RATE,2026-12-05,4.0,FRED,https://fred.stlouisfed.org/series/DFEDTARU,2026-12-05 22:31:04.994260+00:00
