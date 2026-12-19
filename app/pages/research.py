@@ -22,7 +22,7 @@ with st.container(key="panel-method"):
         f'<div class="src" style="margin-top:8px">網站目前有：日報 {cov["daily"]} 份'
         + (f"（{cov['first']}～{cov['last']}）" if cov["first"] else "")
         + f"、週報 {cov['weekly']} 份、月報 {cov['monthly']} 份、結構化資料 {cov['data']} 份。"
-        "11/13～12/18 的日報原本存在 claude.ai 的 Project，正由排程每天搬幾份過來；還沒搬到的可以先看週報、月報。</div>",
+        "11/13～12/18 的日報與結構化資料目前仍在 claude.ai 的 Project，尚未搬到網站；這段期間可以先看週報、月報。</div>",
         unsafe_allow_html=True)
 
 # ─── 最新累計命中率（排程自己計算） ───
