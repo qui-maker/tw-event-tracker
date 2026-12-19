@@ -11,17 +11,21 @@ if str(ROOT) not in sys.path:
 
 st.set_page_config(page_title="台股與世界重大事件追蹤器", page_icon="📈", layout="wide")
 
+# 頁面順序與網址（url_path）不變；圖示由 icons.NAV_ICONS 依 url_path 對應
 pages = [
-    st.Page("pages/dashboard.py", title="首頁", icon="🏠", url_path="dashboard", default=True),
-    st.Page("pages/events.py", title="國際重大事件", icon="🌐", url_path="events"),
-    st.Page("pages/market.py", title="台股市場追蹤", icon="📊", url_path="market"),
-    st.Page("pages/variables.py", title="國際經濟變項", icon="💹", url_path="variables"),
-    st.Page("pages/relations.py", title="事件關聯分析", icon="🔗", url_path="relations"),
-    st.Page("pages/history.py", title="歷史資料與報告", icon="🗂️", url_path="history"),
-    st.Page("pages/research.py", title="研究日誌", icon="📓", url_path="research"),
-    st.Page("pages/ask.py", title="AI 問答", icon="💬", url_path="ask"),
+    st.Page("pages/dashboard.py", title="首頁", url_path="dashboard", default=True),
+    st.Page("pages/events.py", title="國際重大事件", url_path="events"),
+    st.Page("pages/market.py", title="台股市場追蹤", url_path="market"),
+    st.Page("pages/variables.py", title="國際經濟變項", url_path="variables"),
+    st.Page("pages/relations.py", title="事件關聯分析", url_path="relations"),
+    st.Page("pages/history.py", title="歷史資料與報告", url_path="history"),
+    st.Page("pages/research.py", title="研究日誌", url_path="research"),
+    st.Page("pages/ask.py", title="AI 問答", url_path="ask"),
 ]
 nav = st.navigation(pages, position="top")
+# 導覽列圖示：不用 Emoji，改用 Lucide 線條圖示（對應表與樣式在 app/icons.py）
+import icons  # noqa: E402
+st.html(icons.nav_css())
 
 with st.sidebar:
     st.markdown("### 台股與世界重大事件追蹤器")

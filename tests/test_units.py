@@ -228,3 +228,21 @@ def test_late_written_prediction_is_not_ex_ante():
                       "is_ex_ante": [True, True]})
     out = app_data.mark_late(p)
     assert out["is_ex_ante"].tolist() == [False, True] and out["written_late"].tolist() == [True, False]
+
+
+def test_lucide_nav_icons():
+    """導覽列每一頁都有 Lucide 線條圖示（不是 Emoji），線條 1.8、頁面網址不變。"""
+    import re
+    import sys
+    sys.path.insert(0, "app")
+    import icons
+    app_src = open("app/streamlit_app.py", encoding="utf-8").read()
+    paths = re.findall(r'url_path="([^"]+)"', app_src)
+    assert paths == list(icons.NAV_ICONS)                         # 每一頁都有對應，順序相同
+    assert not re.search(r"st\.Page\([^)]*icon=", app_src)        # 導覽列不再用 Emoji 圖示
+    css = icons.nav_css()
+    for p in paths:
+        assert f'[href$="/{p}"]::before' in css
+    assert css.count("mask-image: url(") == 2 * len(paths)
+    s = icons.svg("globe", 18)
+    assert 'stroke-width="1.8"' in s and 'width="18"' in s and "<circle" in s

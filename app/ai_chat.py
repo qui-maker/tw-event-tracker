@@ -374,10 +374,12 @@ def render(where: str = "sidebar"):
     """where = "sidebar"（精簡，顯示最近幾則）或 "page"（全頁）。"""
     msgs = st.session_state.setdefault("qa_messages", [])
     if where == "sidebar":
-        st.markdown("#### 💬 AI 問答")
+        import icons
+        st.markdown(f"<div style='display:flex;align-items:center;gap:8px;font-size:1.05rem;font-weight:700;margin:.2rem 0 .4rem'>"
+                    f"{icons.svg('message-circle', 19, '#C4CDD8')}AI 問答</div>", unsafe_allow_html=True)
         st.caption("對網站內容有疑問就直接問。AI 只根據本系統的資料回答，對話不會被儲存。")
     if not enabled():
-        st.info("AI 問答尚未啟用：網站還沒有設定 AI 金鑰（GEMINI_API_KEY）。", icon="ℹ️")
+        st.info("AI 問答尚未啟用：網站還沒有設定 AI 金鑰（GEMINI_API_KEY）。", icon=":material/info:")
         return
 
     box = st.container()

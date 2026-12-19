@@ -15,6 +15,7 @@ import pandas as pd
 import streamlit as st
 
 import data
+import icons
 import ui
 from grading_view import abs_label, rel_label, z_value
 from groups import NOT_COLLECTED, PERIODS, VARIABLE_GROUPS, digits_for
@@ -258,7 +259,8 @@ if rep is not None:
 
 # 問 AI 入口
 with st.container(key="panel-ask"):
-    st.markdown('<div class="overline">💬 AI 問答</div><div class="subhead">對今天的分析有疑問？直接問 AI</div>'
+    st.markdown(f'<div class="overline" style="display:flex;align-items:center;gap:6px">{icons.svg("message-circle", 14, "#98A6B8")}AI 問答</div>'
+                '<div class="subhead">對今天的分析有疑問？直接問 AI</div>'
                 '<div class="src">左側欄每一頁都可以發問（手機請點左上角 » 打開側邊欄），也可以點下面的問題到全頁問答。'
                 'AI 只根據本系統的資料回答。</div>', unsafe_allow_html=True)
     qcols = st.columns(3)

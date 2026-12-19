@@ -481,7 +481,7 @@ def plot(fig: go.Figure, key: str | None = None):
 
 # ─── 狀態訊息 ───
 def empty_state(message: str):
-    st.info(message, icon="ℹ️")
+    st.info(message, icon=":material/info:")
 
 
 def missing(what: str = "資料") -> str:
