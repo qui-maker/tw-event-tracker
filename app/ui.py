@@ -105,6 +105,7 @@ hr {{border-color: {BORDER} !important;}}
 .kpis.cols7 {{grid-template-columns: repeat(7, minmax(0, 1fr));}}
 .kpis.cols4 {{grid-template-columns: repeat(4, minmax(0, 1fr));}}
 .kpis.cols2 {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
+.kpis.cols6 .kpi .v, .kpis.cols7 .kpi .v {{font-size:1.22rem;}}
 @media (max-width: 1180px) {{ .kpis.cols6, .kpis.cols7 {{grid-template-columns: repeat(3, minmax(0, 1fr));}} }}
 .kpis.compact .kpi .v {{font-size:1.12rem;}}
 .kpis.compact .kpi {{padding:10px 12px;}}
@@ -158,7 +159,7 @@ hr {{border-color: {BORDER} !important;}}
 @media (max-width: 760px) {{
   .block-container {{padding-left: .9rem; padding-right: .9rem;}}
   h1 {{font-size: 1.35rem !important;}}
-  .kpis {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
+  .kpis, .kpis.cols4, .kpis.cols6, .kpis.cols7 {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
   .kpi .v {{font-size: 1.15rem;}}
   .sec {{margin-top: 1.5rem;}}
   .flow .node {{flex-basis:100%;}}
