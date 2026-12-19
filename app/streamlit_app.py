@@ -18,6 +18,7 @@ pages = [
     st.Page("pages/variables.py", title="國際經濟變項", icon="💹", url_path="variables"),
     st.Page("pages/relations.py", title="事件關聯分析", icon="🔗", url_path="relations"),
     st.Page("pages/history.py", title="歷史資料與報告", icon="🗂️", url_path="history"),
+    st.Page("pages/research.py", title="研究日誌", icon="📓", url_path="research"),
     st.Page("pages/ask.py", title="AI 問答", icon="💬", url_path="ask"),
 ]
 nav = st.navigation(pages, position="top")

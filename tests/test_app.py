@@ -14,7 +14,7 @@ pytestmark = pytest.mark.skipif(not TEST_DB, reason="沒有設定 TEST_DATABASE_
 ROOT = Path(__file__).resolve().parent.parent
 APP = ROOT / "app" / "streamlit_app.py"
 PAGES = ["pages/dashboard.py", "pages/events.py", "pages/market.py", "pages/variables.py", "pages/relations.py",
-         "pages/history.py"]
+         "pages/history.py", "pages/research.py"]
 
 
 @pytest.fixture(scope="module")
@@ -123,3 +123,28 @@ def test_dashboard_controls(seeded):
     assert not errors(at), errors(at)
     at.multiselect(key="cmp_vars").set_value(["SOX", "WTI"]).run()
     assert not errors(at), errors(at)
+
+
+def test_research_log_page(seeded, tmp_path, monkeypatch):
+    """研究日誌頁：讀取 research_log/ 的日報、週報與 JSON，預測與後續評估依 impact_id 對上。"""
+    import json
+    import research_log as rl
+    (tmp_path / "reports" / "daily").mkdir(parents=True)
+    (tmp_path / "reports" / "weekly").mkdir(parents=True)
+    (tmp_path / "data" / "daily").mkdir(parents=True)
+    (tmp_path / "reports" / "daily" / "2026-12-19.md").write_text(
+        "《TEST 測試資料（非真實）》\n\n產出時間：2026-12-19 07:48｜預測目標交易日：2026-12-21\n\n"
+        "- 累計（11/16 起）：AI 1/2（50.0%）\n", encoding="utf-8")
+    (tmp_path / "reports" / "weekly" / "2026-W50.md").write_text("《TEST 週報》", encoding="utf-8")
+    (tmp_path / "data" / "daily" / "2026-12-18.json").write_text(json.dumps({
+        "report_date": "2026-12-18", "event_impact": [
+            {"impact_id": "IM-T-01", "layer": "variable", "target": "加權指數", "direction": "正面",
+             "confidence": "中", "rationale": "TEST", "target_trading_day": "2026-12-18"}]}), encoding="utf-8")
+    (tmp_path / "data" / "daily" / "2026-12-19.json").write_text(json.dumps({
+        "report_date": "2026-12-19", "event_impact": [], "evaluations": [
+            {"impact_id": "IM-T-01", "result": "命中", "actual_change_pct": 0.445}]}), encoding="utf-8")
+    monkeypatch.setattr(rl, "ROOT", tmp_path)
+    df = rl.predictions_and_results()
+    assert df.iloc[0]["結果"] == "命中" and df.iloc[0]["實際"] == "+0.45%"
+    assert rl.cumulative_line(rl.read(rl.reports("daily")[0][1])) == "累計（11/16 起）：AI 1/2（50.0%）"
+    assert rl.coverage()["daily"] == 1 and rl.coverage()["weekly"] == 1
