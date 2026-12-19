@@ -1,9 +1,10 @@
-"""網站共用的設計規範、格式與圖表元件。
+"""網站共用的設計規範、格式與圖表元件（第二版：深色金融情報風格，2026-12-19）。
 
 設計規範（所有頁面共用）：
-- 版面：白色底；區塊用「區塊標題」分隔，資訊卡用淺灰底或細邊框，不讓每個區塊都變成白色方框。
-- 顏色：深藍（ACCENT）是主要資訊色；台股慣例上漲紅、下跌綠、持平灰。顏色之外一律搭配 ▲▼■ 與正負號。
-- 字級：頁面標題 1.75rem、區塊標題 1.2rem、卡片標題 1.05rem、內文 0.95rem、註記 0.8rem。
+- 底色：深藍灰（不用純黑）；卡片用較淺的灰藍分層；分隔線細、少用粗邊框。
+- 台股漲跌：紅＝上漲、綠＝下跌、灰＝持平（UP／DOWN／FLAT），顏色之外一律搭配 ▲▼■ 與正負號。
+- 事件對台股的「影響方向」是 AI 推論，另用藍／橙／灰／紫（POS／NEG／NEU／UNC），不和漲跌紅綠混用。
+- 字級：頁面標題 1.6rem、區塊標題 1.15rem、卡片標題 1.02rem、內文 0.93rem、註記 0.78rem；圓角 10px；區塊間距 2rem。
 - 數字：千分位、固定小數位、等寬數字；利率類變化用「個百分點」。
 - 每個數字與圖表都標出資料來源與資料日期。
 """
@@ -11,109 +12,152 @@ from __future__ import annotations
 
 import html
 import math
+import re
 
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-# ─── 顏色 ───
-UP, DOWN, FLAT = "#d1343a", "#13894a", "#7a8089"
-INK, MUTED, GRID = "#18202b", "#5f6b7a", "#e6e8ec"
-BORDER, SURFACE = "#e3e7ed", "#f6f8fa"
-ACCENT = "#1f4e8c"
-WARN = "#b7791f"
-# 類別色依固定順序使用（參考 dataviz 驗證過的色盤）；比較圖最多 3 條線（前三色兩兩可區分）
-SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4", "#6250d6"]
-FONT = "system-ui, -apple-system, 'PingFang TC', 'Noto Sans TC', 'Microsoft JhengHei', sans-serif"
+# ─── 顏色（台股慣例：紅漲綠跌） ───
+UP, DOWN, FLAT = "#E35D65", "#38A982", "#98A6B8"
+# 事件影響方向（AI 推論）專用，不用紅綠
+POS, NEG, NEU, UNC = "#5B9BD5", "#E0904A", "#98A6B8", "#B39DDB"
+BG, SURFACE, RAISED = "#0F1722", "#162130", "#1C293B"
+INK, MUTED, GRID = "#E4E9F0", "#98A6B8", "#223146"
+BORDER = "#26354A"
+ACCENT = "#5B9BD5"
+WARN = "#D9A441"
+# 類別色（比較圖、事件時間軸）：避開紅綠，免得和漲跌混淆；比較圖最多 3 條線
+SERIES = ["#5B9BD5", "#E0904A", "#B39DDB", "#E6C95A", "#E58FB5", "#7FD1D9"]
+FONT = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, -apple-system, sans-serif"
 
 CSS = f"""
 <style>
-.block-container {{padding-top: 1.4rem; padding-bottom: 3rem; max-width: 1240px;}}
+.block-container {{padding-top: 1.2rem; padding-bottom: 3rem; max-width: 1280px; padding-left: 2rem; padding-right: 2rem;}}
 html, body, .stApp, .stMarkdown, .stText, button, input, textarea, select {{font-family: {FONT};}}
 [data-testid="stIconMaterial"], .material-symbols-rounded {{font-family: "Material Symbols Rounded" !important;}}
-h1 {{font-size: 1.75rem !important; font-weight: 700 !important; letter-spacing: .01em;}}
-h3 {{font-size: 1.2rem !important; font-weight: 700 !important; color: {INK};}}
-p, li {{font-size: .95rem; line-height: 1.65;}}
+.stApp {{background: {BG};}}
+h1 {{font-size: 1.6rem !important; font-weight: 700 !important; letter-spacing: .01em; color: {INK};}}
+h3 {{font-size: 1.15rem !important; font-weight: 700 !important; color: {INK};}}
+p, li {{font-size: .93rem; line-height: 1.7;}}
+a {{color: {ACCENT};}}
+hr {{border-color: {BORDER} !important;}}
 [data-testid="stMetricValue"] {{font-variant-numeric: tabular-nums;}}
+[data-testid="stCaptionContainer"] {{color: {MUTED};}}
+[data-testid="stSidebar"] {{background: {SURFACE}; border-right: 1px solid {BORDER};}}
+[data-testid="stExpander"] details {{border: 1px solid {BORDER} !important; border-radius: 10px !important; background: {SURFACE};}}
+[data-testid="stDataFrame"] {{border: 1px solid {BORDER}; border-radius: 10px;}}
+[data-testid="stTabs"] [data-baseweb="tab-list"] {{gap: 4px; border-bottom: 1px solid {BORDER};}}
+[data-testid="stPageLink"] a {{border-radius: 8px;}}
+[data-testid="stPageLink"] p {{color: {ACCENT}; font-size: .88rem;}}
 
 /* 區塊標題 */
-.sec {{margin: 2.2rem 0 .9rem; padding-left: 12px; border-left: 4px solid {ACCENT};}}
-.sec .t {{font-size: 1.2rem; font-weight: 700; color: {INK}; line-height: 1.35;}}
-.sec .s {{font-size: .85rem; color: {MUTED}; margin-top: 2px;}}
-.subhead {{font-size: 1.05rem; font-weight: 700; color: {INK}; margin: 1.6rem 0 .5rem;}}
+.sec {{margin: 2rem 0 .85rem; padding-bottom: .45rem; border-bottom: 1px solid {BORDER};}}
+.sec .t {{font-size: 1.15rem; font-weight: 700; color: {INK}; line-height: 1.35;}}
+.sec .t::before {{content: ""; display: inline-block; width: 4px; height: 1em; background: {ACCENT}; border-radius: 2px;
+                  margin-right: 10px; vertical-align: -2px;}}
+.sec .s {{font-size: .8rem; color: {MUTED}; margin-top: 4px;}}
+.subhead {{font-size: 1rem; font-weight: 700; color: {INK}; margin: 1.5rem 0 .45rem;}}
 .overline + .subhead {{margin-top: .1rem;}}
-.gap-after {{height: 18px;}}
-.overline {{font-size: .75rem; font-weight: 600; letter-spacing: .06em; color: {MUTED}; text-transform: uppercase;}}
+.gap-after {{height: 16px;}}
+.overline {{font-size: .72rem; font-weight: 600; letter-spacing: .08em; color: {MUTED}; text-transform: uppercase; margin-bottom: 4px;}}
 
 /* 標籤 */
-.tag {{display:inline-block; padding:2px 9px; border-radius:999px; font-size:.75rem; line-height:1.5; margin:0 4px 4px 0;
-      border:1px solid {BORDER}; background:#fff; color:{INK}; white-space:nowrap; vertical-align:middle;}}
-.tag.up {{background: rgba(209,52,58,.08); border-color: rgba(209,52,58,.35); color:#a3262b;}}
-.tag.down {{background: rgba(19,137,74,.08); border-color: rgba(19,137,74,.35); color:#0e6b3a;}}
-.tag.warn {{background: rgba(237,161,0,.10); border-color: rgba(183,121,31,.40); color:#8a5a12;}}
-.tag.flat {{background: {SURFACE}; color:{MUTED};}}
-.tag.imp {{background: rgba(31,78,140,.08); border-color: rgba(31,78,140,.30); color:{ACCENT}; font-weight:600;}}
-.tag.imp5, .tag.imp4 {{background:{ACCENT}; border-color:{ACCENT}; color:#fff;}}
-.lbl {{display:inline-block; font-size:.72rem; font-weight:700; padding:0 6px; border-radius:4px; margin-right:6px;
-      vertical-align:1px;}}
-.lbl.fact {{background: rgba(31,78,140,.10); color:{ACCENT};}}
-.lbl.infer {{background: rgba(98,80,214,.10); color:#4b3bb5;}}
-.lbl.unconf {{background: rgba(237,161,0,.14); color:#8a5a12;}}
-.lbl.gap {{background: {SURFACE}; color:{MUTED}; border:1px solid {BORDER};}}
-.ind {{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}}
-.ind b {{font-size:.98rem;}}
+.tag {{display:inline-block; padding:1px 9px; border-radius:999px; font-size:.74rem; line-height:1.6; margin:0 4px 4px 0;
+      border:1px solid {BORDER}; background:{RAISED}; color:{INK}; white-space:nowrap; vertical-align:middle;}}
+.tag.up {{background: rgba(227,93,101,.12); border-color: rgba(227,93,101,.45); color:{UP};}}
+.tag.down {{background: rgba(56,169,130,.12); border-color: rgba(56,169,130,.45); color:{DOWN};}}
+.tag.flat {{color:{MUTED};}}
+.tag.pos {{background: rgba(91,155,213,.12); border-color: rgba(91,155,213,.45); color:{POS};}}
+.tag.neg {{background: rgba(224,144,74,.12); border-color: rgba(224,144,74,.45); color:{NEG};}}
+.tag.unc {{background: rgba(179,157,219,.12); border-color: rgba(179,157,219,.45); color:{UNC};}}
+.tag.warn {{background: rgba(217,164,65,.12); border-color: rgba(217,164,65,.45); color:{WARN};}}
+.tag.imp {{color:{MUTED};}}
+.tag.imp5, .tag.imp4 {{background: rgba(91,155,213,.16); border-color: rgba(91,155,213,.5); color:#cfe2f5; font-weight:600;}}
+.lbl {{display:inline-block; font-size:.7rem; font-weight:700; padding:0 6px; border-radius:4px; margin-right:6px; vertical-align:1px;}}
+.lbl.fact {{background: rgba(91,155,213,.16); color:#9cc4ea;}}
+.lbl.infer {{background: rgba(179,157,219,.16); color:{UNC};}}
+.lbl.unconf {{background: rgba(217,164,65,.16); color:{WARN};}}
+.lbl.gap {{background: {RAISED}; color:{MUTED}; border:1px solid {BORDER};}}
+.lbl.impact {{background: rgba(224,144,74,.16); color:{NEG};}}
+.ind {{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;}}
+.ind b {{font-size:.95rem;}}
+.num.up {{color:{UP}; font-weight:600;}} .num.down {{color:{DOWN}; font-weight:600;}} .num.hl {{color:{INK}; font-weight:600;}}
 
 /* 註記與來源 */
-.src {{color:{MUTED}; font-size:.8rem; line-height:1.5;}}
-.src a {{color:{MUTED};}}
+.src {{color:{MUTED}; font-size:.78rem; line-height:1.55;}}
+.src a {{color:{MUTED}; text-decoration: underline; text-decoration-color: {BORDER};}}
 .muted {{color:{MUTED};}}
+.status {{display:flex; flex-wrap:wrap; gap:6px 14px; font-size:.78rem; color:{MUTED}; margin:-.2rem 0 .4rem;}}
+.status b {{color:{INK}; font-weight:600;}}
 
-/* 指標卡（CSS grid：寬螢幕多欄、手機自動變兩欄或一欄） */
-.kpis {{display:grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin:.2rem 0 .4rem;}}
-.kpi {{background:{SURFACE}; border-radius:10px; padding:12px 14px; min-width:0;}}
-.kpi .l {{font-size:.8rem; color:{MUTED}; margin-bottom:2px;}}
-.kpi .v {{font-size:1.45rem; font-weight:700; color:{INK}; font-variant-numeric: tabular-nums; line-height:1.3;
+/* 指標卡（CSS grid：寬螢幕多欄、手機兩欄；卡片等高） */
+.kpis {{display:grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap:10px; margin:.2rem 0 .5rem;}}
+.kpi {{background:{SURFACE}; border:1px solid {BORDER}; border-radius:10px; padding:12px 14px; min-width:0;
+      display:flex; flex-direction:column;}}
+.kpi .l {{font-size:.76rem; color:{MUTED}; margin-bottom:4px; letter-spacing:.02em;}}
+.kpi .v {{font-size:1.4rem; font-weight:700; color:{INK}; font-variant-numeric: tabular-nums; line-height:1.25;
          white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}}
-.kpi .v small {{font-size:.8rem; font-weight:500; color:{MUTED}; margin-left:3px;}}
-.kpi .d {{font-size:.85rem; font-weight:600; font-variant-numeric: tabular-nums;}}
-.kpi .n {{font-size:.75rem; color:{MUTED}; margin-top:4px; line-height:1.4;}}
-.kpis.compact .kpi .v {{font-size:1.15rem;}}
+.kpi .v small {{font-size:.76rem; font-weight:500; color:{MUTED}; margin-left:3px;}}
+.kpi .d {{font-size:.84rem; font-weight:600; font-variant-numeric: tabular-nums; margin-top:2px;}}
+.kpi .n {{font-size:.72rem; color:{MUTED}; margin-top:auto; padding-top:6px; line-height:1.4;}}
+.kpis.compact .kpi .v {{font-size:1.12rem;}}
 .kpis.compact .kpi {{padding:10px 12px;}}
 
 /* 卡片：st.container(border=True, key="card-...") 會帶 st-key-card-... 這個 class */
-[class*="st-key-card"] {{border-color:{BORDER} !important; border-radius:12px !important; background:#fff;}}
-[class*="st-key-panel"] {{background:{SURFACE}; border:none !important; border-radius:12px !important; padding:14px 18px;}}
-.card-title {{font-size:1.05rem; font-weight:700; color:{INK}; line-height:1.45; margin:2px 0 6px;}}
-.card-meta {{font-size:.8rem; color:{MUTED}; margin:2px 0 8px;}}
-.card-body {{font-size:.93rem; line-height:1.65; color:{INK};}}
-.kv {{font-size:.85rem; line-height:1.6; margin:6px 0 0;}}
-.kv b {{color:{MUTED}; font-weight:600; margin-right:4px;}}
-.rank {{display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%;
-       background:{ACCENT}; color:#fff; font-weight:700; font-size:.85rem; margin-right:8px; vertical-align:2px;}}
+[class*="st-key-card"] {{border-color:{BORDER} !important; border-radius:10px !important; background:{SURFACE};}}
+[class*="st-key-panel"] {{background:{RAISED}; border:1px solid {BORDER} !important; border-radius:10px !important; padding:14px 18px;}}
+.card-title {{font-size:1.02rem; font-weight:700; color:{INK}; line-height:1.5; margin:2px 0 6px;}}
+.card-meta {{font-size:.78rem; color:{MUTED}; margin:2px 0 8px; line-height:1.7;}}
+.card-body {{font-size:.93rem; line-height:1.75; color:{INK};}}
+.kv {{font-size:.84rem; line-height:1.6; margin:6px 0 0; color:{INK};}}
+.kv b {{color:{MUTED}; font-weight:600; margin-right:6px;}}
+.rank {{display:inline-flex; align-items:center; justify-content:center; min-width:24px; height:24px; border-radius:6px;
+       background:{RAISED}; border:1px solid {BORDER}; color:{INK}; font-weight:700; font-size:.82rem; margin-right:10px; vertical-align:2px;}}
+
+/* 事件列表（首頁 TOP 5） */
+.evrow {{display:flex; gap:14px; padding:14px 2px; border-bottom:1px solid {BORDER};}}
+.evrow:last-child {{border-bottom:none;}}
+.evrow .r {{flex:0 0 28px; font-size:1.1rem; font-weight:700; color:{MUTED}; font-variant-numeric: tabular-nums; padding-top:1px;}}
+.evrow .b {{flex:1; min-width:0;}}
+.evrow .h {{font-size:1.04rem; font-weight:700; color:{INK}; line-height:1.5;}}
+.evrow .m {{font-size:.76rem; color:{MUTED}; margin:3px 0 6px; line-height:1.7;}}
+.evrow .x {{font-size:.9rem; line-height:1.7; color:#c7d0dc; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden;}}
+.evrow .c {{margin-top:6px;}}
+
+/* 傳導路徑（節點＋箭頭） */
+.flow {{display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; margin:6px 0 4px;}}
+.flow .node {{background:{RAISED}; border:1px solid {BORDER}; border-radius:8px; padding:8px 12px; font-size:.86rem;
+             line-height:1.5; color:{INK}; max-width:260px;}}
+.flow .node .k {{display:block; font-size:.68rem; color:{MUTED}; letter-spacing:.06em; margin-bottom:2px;}}
+.flow .node.end {{border-color: rgba(91,155,213,.6);}}
+.flow .arr {{align-self:center; color:{MUTED}; font-size:1rem;}}
 
 /* 清單（主要因素、不確定因素） */
 .items {{margin:0; padding:0; list-style:none;}}
-.items li {{padding:7px 0; border-bottom:1px solid {BORDER}; font-size:.92rem; line-height:1.6;}}
+.items li {{padding:8px 0; border-bottom:1px solid {BORDER}; font-size:.91rem; line-height:1.65;}}
 .items li:last-child {{border-bottom:none;}}
 
 /* 圖表標頭 */
-.chart-h {{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:.2rem 0 .1rem;}}
-.chart-h .t {{font-size:.98rem; font-weight:700; color:{INK};}}
-.chart-h .v {{font-size:.95rem; font-weight:600; font-variant-numeric: tabular-nums;}}
-.chart-h .u {{font-size:.8rem; color:{MUTED};}}
+.chart-h {{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; margin:.3rem 0 .1rem;}}
+.chart-h .t {{font-size:.95rem; font-weight:700; color:{INK};}}
+.chart-h .v {{font-size:.92rem; font-weight:600; font-variant-numeric: tabular-nums;}}
+.chart-h .u {{font-size:.76rem; color:{MUTED};}}
 
 /* 舊版樣式（其他頁面仍在使用） */
-.card {{border:1px solid {BORDER}; border-radius:12px; padding:14px 16px; margin-bottom:12px; background:#fff;}}
-.kfact {{border-left:3px solid {ACCENT}; padding-left:8px; margin:4px 0;}}
-.kinfer {{border-left:3px solid #6250d6; padding-left:8px; margin:4px 0;}}
-.kunconf {{border-left:3px solid #eda100; padding-left:8px; margin:4px 0;}}
+.card {{border:1px solid {BORDER}; border-radius:10px; padding:14px 16px; margin-bottom:12px; background:{SURFACE};}}
+.kfact {{border-left:3px solid {POS}; padding-left:10px; margin:6px 0;}}
+.kinfer {{border-left:3px solid {UNC}; padding-left:10px; margin:6px 0;}}
+.kunconf {{border-left:3px solid {WARN}; padding-left:10px; margin:6px 0;}}
 
-@media (max-width: 640px) {{
+@media (max-width: 760px) {{
   .block-container {{padding-left: .9rem; padding-right: .9rem;}}
-  h1 {{font-size: 1.45rem !important;}}
+  h1 {{font-size: 1.35rem !important;}}
   .kpis {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
-  .kpi .v {{font-size: 1.2rem;}}
-  .sec {{margin-top: 1.6rem;}}
+  .kpi .v {{font-size: 1.15rem;}}
+  .sec {{margin-top: 1.5rem;}}
+  .flow .node {{max-width:100%;}}
+  .evrow {{gap:8px;}}
 }}
 </style>
 """
@@ -181,9 +225,15 @@ def tag(text: str, kind: str = "") -> str:
 
 
 def direction_tag(direction: str | None) -> str:
-    kind = {"正面": "up", "上漲": "up", "負面": "down", "下跌": "down", "不確定": "warn", "中性": "flat"}.get(direction or "", "")
-    prefix = {"正面": "▲ ", "上漲": "▲ ", "負面": "▼ ", "下跌": "▼ ", "中性": "■ "}.get(direction or "", "")
-    return tag(f"{prefix}{direction or '未標示'}", kind)
+    """方向標籤。「上漲／下跌」是台股漲跌（紅／綠）；「正面／負面／中性／不確定」是 AI 對影響方向的推論，
+    用另一組顏色（藍／橙／灰／紫），不和漲跌紅綠混用。"""
+    d = direction or ""
+    if d in ("上漲", "下跌", "平盤"):
+        kind, prefix = {"上漲": ("up", "▲ "), "下跌": ("down", "▼ "), "平盤": ("flat", "■ ")}[d]
+    else:
+        kind, prefix = {"正面": ("pos", "↗ "), "負面": ("neg", "↘ "), "中性": ("flat", "→ "),
+                        "不確定": ("unc", "? ")}.get(d, ("", ""))
+    return tag(f"{prefix}{d or '未標示'}", kind)
 
 
 def importance_tag(n) -> str:
@@ -203,6 +253,39 @@ def labelled(text: str) -> str:
         if t.startswith(key):
             return f'<span class="lbl {cls}">{key.strip("【】")}</span>{t[len(key):]}'
     return t
+
+
+_NUM = re.compile(r"(?<![\w.])([+\-−]\d[\d,]*(?:\.\d+)?%)|(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+\.\d+)(?=\s*(?:點|億元|%))")
+
+
+def highlight_numbers(text: str) -> str:
+    """把 AI 文字裡的漲跌幅（+2.16%／−4.40%）上色（紅漲綠跌），點數與金額加粗。輸入是已跳脫的 HTML。"""
+    def rep(m):
+        if m.group(1):
+            v = m.group(1)
+            kind = "down" if v[0] in "-−" else "up"
+            return f'<span class="num {kind}">{v}</span>'
+        return f'<span class="num hl">{m.group(2)}</span>'
+    return _NUM.sub(rep, text)
+
+
+def flow(steps: list[str], labels: list[str] | None = None) -> str:
+    """傳導路徑：國際事件 → 經濟變項 → 產業 → 台股，用節點與箭頭呈現。"""
+    if not steps:
+        return ""
+    labels = labels or ["國際事件", "經濟變項", "產業", "台股"]
+    parts = []
+    for i, s in enumerate(steps):
+        k = labels[i] if i < len(labels) and len(steps) == len(labels) else f"第 {i + 1} 層"
+        cls = "node end" if i == len(steps) - 1 else "node"
+        parts.append(f'<div class="{cls}"><span class="k">{esc(k)}</span>{esc(s)}</div>')
+    return '<div class="flow">' + '<span class="arr">→</span>'.join(parts) + "</div>"
+
+
+def status_bar(items: list[str]):
+    """頁面頂端的資料狀態列：資料日期、最後更新時間、來源。items 為已處理的 HTML。"""
+    st.markdown('<div class="status">' + "".join(f"<span>{x}</span>" for x in items if x) + "</div>",
+                unsafe_allow_html=True)
 
 
 # ─── 版面元件 ───
@@ -289,11 +372,13 @@ def base_layout(fig: go.Figure, height: int = 320, title: str | None = None) -> 
         title=dict(text=title, font=dict(size=14, color=INK), x=0, xanchor="left", y=0.98, yanchor="top") if title else None,
         font=dict(family=FONT, size=12, color=INK),
         plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", hovermode="x unified",
-        hoverlabel=dict(font=dict(family=FONT, size=12), bgcolor="white", bordercolor=BORDER),
-        legend=dict(orientation="h", yanchor="top", y=-0.12, x=0, font=dict(size=11)), showlegend=True,
+        hoverlabel=dict(font=dict(family=FONT, size=12, color=INK), bgcolor=RAISED, bordercolor=BORDER),
+        legend=dict(orientation="h", yanchor="bottom", y=1.02, x=0, font=dict(size=11, color=MUTED), bgcolor="rgba(0,0,0,0)"),
+        showlegend=True,
     )
-    fig.update_xaxes(showgrid=False, linecolor=GRID, ticks="outside", tickcolor=GRID, nticks=7)
-    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=",~r", nticks=6)
+    fig.update_xaxes(showgrid=False, linecolor=GRID, ticks="outside", tickcolor=GRID, nticks=7,
+                     tickfont=dict(size=11, color=MUTED))
+    fig.update_yaxes(gridcolor=GRID, zeroline=False, tickformat=",~r", nticks=6, tickfont=dict(size=11, color=MUTED))
     return fig
 
 
@@ -311,12 +396,12 @@ def line_chart(df: pd.DataFrame, x: str, y: str, name: str, height: int = 320, t
                              hovertemplate=f"%{{y:,.{digits}f}} {unit}<extra>{esc(name)}</extra>"))
     if not df.empty:
         fig.add_trace(go.Scatter(x=[df[x].iloc[-1]], y=[df[y].iloc[-1]], mode="markers", name="最新",
-                                 marker=dict(color=ACCENT, size=8, line=dict(color="white", width=2)), showlegend=False,
+                                 marker=dict(color=ACCENT, size=8, line=dict(color=BG, width=2)), showlegend=False,
                                  hoverinfo="skip"))
     has_markers = markers is not None and not markers.empty
     if has_markers:
         fig.add_trace(go.Scatter(x=markers["x"], y=markers["y"], mode="markers", name="重大事件（重要程度 4 以上）",
-                                 marker=dict(symbol="diamond", size=10, color="#eb6834", line=dict(color="white", width=1.5)),
+                                 marker=dict(symbol="diamond", size=10, color=NEG, line=dict(color=BG, width=1.5)),
                                  text=markers["text"], hovertemplate="%{text}<extra>事件</extra>"))
     base_layout(fig, height, title)
     fig.update_layout(showlegend=has_markers)
@@ -335,7 +420,7 @@ def change_bars(df: pd.DataFrame, x: str, y: str, name: str, height: int = 220, 
                            hovertemplate="%{x|%Y-%m-%d}：%{y:+.2f}%<extra></extra>"))
     fig = base_layout(fig, height, title)
     fig.update_layout(showlegend=False, bargap=0.25)
-    fig.update_yaxes(ticksuffix="%", tickformat="+.0f", zeroline=True, zerolinecolor="#c9ced6")
+    fig.update_yaxes(ticksuffix="%", tickformat="+.0f", zeroline=True, zerolinecolor="#4a5a70")
     _date_axis(fig)
     return fig
 
@@ -349,11 +434,11 @@ def sector_bars(df: pd.DataFrame, label: str, value: str, height: int | None = N
         y=d[label], x=vals, orientation="h", marker_color=[color(v) for v in vals], marker_line_width=0,
         text=[f"{arrow(v)} {fmt(v, 2, signed=True)}%" for v in vals], textposition="outside", cliponaxis=False,
         textfont=dict(size=11, color=INK), hovertemplate="%{y}：%{x:+.2f}%<extra></extra>"))
-    fig = base_layout(fig, height or max(260, 26 * len(d) + 60), title)
+    fig = base_layout(fig, height or max(280, 28 * len(d) + 60), title)
     fig.update_layout(hovermode="closest", showlegend=False, bargap=0.28, margin=dict(l=8, r=40, t=36 if title else 8, b=8))
     fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", tickfont=dict(size=12), automargin=True,
                      tickmode="array", tickvals=list(d[label]), ticktext=list(d[label]))  # 每個產業名稱都要顯示
-    fig.update_xaxes(gridcolor=GRID, ticksuffix="%", tickformat="+.1f", zeroline=True, zerolinecolor="#9aa3ae",
+    fig.update_xaxes(gridcolor=GRID, ticksuffix="%", tickformat="+.1f", zeroline=True, zerolinecolor="#4a5a70",
                      range=[-span * 1.35 if vals.min() < 0 else -span * 0.08, span * 1.35 if vals.max() > 0 else span * 0.08])
     return fig
 
@@ -372,7 +457,7 @@ def compare_chart(series: list[tuple[str, pd.DataFrame]], height: int = 360) -> 
                                  hovertemplate="%{y:.1f}（原始值 %{customdata:,.2f}）<extra>" + esc(name) + "</extra>"))
         fig.add_annotation(x=s["obs_date"].iloc[-1], y=idx.iloc[-1], text=f"{idx.iloc[-1]:.1f}", showarrow=False,
                            xanchor="left", xshift=6, font=dict(size=11, color=c))
-    fig.add_hline(y=100, line_dash="dot", line_color="#9aa3ae", line_width=1)
+    fig.add_hline(y=100, line_dash="dot", line_color="#4a5a70", line_width=1)
     base_layout(fig, height)
     _date_axis(fig)
     fig.update_yaxes(title=dict(text="期初＝100", font=dict(size=11, color=MUTED)), tickformat=".0f")

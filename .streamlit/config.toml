@@ -1,9 +1,11 @@
 [theme]
-base = "light"
-primaryColor = "#1f4e8c"
-backgroundColor = "#ffffff"
-secondaryBackgroundColor = "#f4f6f9"
-textColor = "#18202b"
+# 深色金融情報風格（2026-12-19 第二輪改版）：深藍灰底、灰藍卡片；漲跌顏色在 app/ui.py
+base = "dark"
+primaryColor = "#5B9BD5"
+backgroundColor = "#0F1722"
+secondaryBackgroundColor = "#162130"
+textColor = "#E4E9F0"
+borderColor = "#26354A"
 
 [server]
 headless = true

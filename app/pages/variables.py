@@ -61,14 +61,14 @@ rng = st.radio("期間", ["3 個月", "1 年", "3 年"], index=1, horizontal=Tru
 days = {"3 個月": 92, "1 年": 366, "3 年": 1100}[rng]
 s = data.variable_series(sel, date.today() - timedelta(days=days + 400))
 shown = s[s["obs_date"] >= pd.Timestamp(date.today() - timedelta(days=days))]
-st.plotly_chart(ui.line_chart(shown, "obs_date", "value", v["name"], 320, f"{v['name']}（{v['unit']}）"), width="stretch")
+ui.plot(ui.line_chart(shown, "obs_date", "value", v["name"], 320, f"{v['name']}（{v['unit']}）"))
 if sel == "US_CPI" and len(s) > 13:
     s = s.set_index("obs_date")["value"]
     yoy = (s / s.shift(12) - 1) * 100
     yoy = yoy.dropna().reset_index()
     yoy.columns = ["obs_date", "yoy"]
     yoy = yoy[yoy["obs_date"] >= pd.Timestamp(date.today() - timedelta(days=days))]
-    st.plotly_chart(ui.line_chart(yoy, "obs_date", "yoy", "年增率", 240, "美國 CPI 年增率（%，本系統由指數計算）"), width="stretch")
+    ui.plot(ui.line_chart(yoy, "obs_date", "yoy", "年增率", 240, "美國 CPI 年增率（%，本系統由指數計算）"))
 
 st.markdown("#### 近期相關事件（AI 判斷可能影響此變項）")
 ev = data.events(date.today() - timedelta(days=90))

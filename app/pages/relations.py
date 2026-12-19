@@ -51,15 +51,15 @@ with t1:
             ui.empty_state("沒有足夠的傳導路徑資料。")
         else:
             labels = [k[0] for k in sorted(nodes, key=nodes.get)]
-            layer_color = {0: "#eb6834", 1: "#2a78d6", 2: "#1baf7a", 3: "#6250d6", 9: "#1f4e8c"}
-            colors = [layer_color.get(k[1], "#6250d6") for k in sorted(nodes, key=nodes.get)]
+            layer_color = {0: ui.SERIES[1], 1: ui.SERIES[0], 2: ui.SERIES[3], 3: ui.SERIES[2], 9: ui.SERIES[5]}
+            colors = [layer_color.get(k[1], ui.SERIES[2]) for k in sorted(nodes, key=nodes.get)]
             fig = go.Figure(go.Sankey(
                 node=dict(label=labels, color=colors, pad=14, thickness=14),
                 link=dict(source=[a for a, _ in links], target=[b for _, b in links], value=list(links.values()),
-                          color="rgba(31,78,140,0.18)")))
+                          color="rgba(91,155,213,0.22)")))
             fig = ui.base_layout(fig, max(380, 26 * len(labels)), "國際事件 → 經濟變項 → 產業 → 台股加權指數（AI 推論的傳導路徑）")
-            st.plotly_chart(fig, width="stretch")
-            st.caption("橙色＝事件；藍、綠、紫＝中間的變項或產業；深藍＝台股加權指數。線越粗代表越多事件經過同一條路徑。")
+            ui.plot(fig)
+            st.caption("橙色＝事件；藍、黃、紫＝中間的變項或產業；青色＝台股加權指數。線越粗代表越多事件經過同一條路徑。")
 
         st.markdown("#### 經濟變項與產業的共同出現次數")
         defs = data.variables()
@@ -71,7 +71,7 @@ with t1:
                                        hovertemplate="%{y} × %{x}：%{z} 次<extra></extra>"))
             fig = ui.base_layout(fig, max(260, 28 * len(m.index)))
             fig.update_layout(showlegend=False, hovermode="closest")
-            st.plotly_chart(fig, width="stretch")
+            ui.plot(fig)
             st.caption("同一個事件同時被 AI 標示「影響某變項」與「影響某產業」時記一次；只代表 AI 推論的關聯。")
 
 # ─── 2. 事前判斷 vs 實際 ───
@@ -105,11 +105,11 @@ with t2:
             for kind, g in curve:
                 fig.add_trace(go.Scatter(x=g["target_trading_day"], y=g["rate"], mode="lines+markers",
                                          name="AI" if kind == "ai" else "對照規則",
-                                         line=dict(width=2, color=ui.ACCENT if kind == "ai" else "#eb6834")))
+                                         line=dict(width=2, color=ui.ACCENT if kind == "ai" else ui.SERIES[1])))
             fig.add_hline(y=50, line_dash="dot", line_color=ui.MUTED, annotation_text="50%")
             fig = ui.base_layout(fig, 280, "累計方向命中率（%）")
             fig.update_yaxes(range=[0, 100], ticksuffix="%")
-            st.plotly_chart(fig, width="stretch")
+            ui.plot(fig)
 
         st.markdown("#### 每一筆判斷")
         view = pr.sort_values(["target_trading_day", "kind"], ascending=[False, True])
@@ -166,11 +166,11 @@ with t3:
             fig = go.Figure(go.Scatter(x=offsets, y=norm.values, mode="lines+markers", line=dict(color=ui.ACCENT, width=2),
                                        text=[d.strftime("%Y-%m-%d") for d in window.index],
                                        hovertemplate="T%{x:+d}（%{text}）：%{y:+.2f}%<extra></extra>", name="加權指數"))
-            fig.add_vline(x=0, line_dash="dot", line_color="#eb6834", annotation_text="事件後第一個交易日")
+            fig.add_vline(x=0, line_dash="dot", line_color=ui.SERIES[1], annotation_text="事件後第一個交易日")
             fig = ui.base_layout(fig, 300, "加權指數相對事件前一交易日收盤的累計變動（%）")
             fig.update_xaxes(title="交易日（T＝事件後第一個交易日）", dtick=1)
             fig.update_yaxes(ticksuffix="%")
-            st.plotly_chart(fig, width="stretch")
+            ui.plot(fig)
             rows = []
             for lag in (0, 1, 5):
                 if pos + lag < len(series):
@@ -223,8 +223,8 @@ with t5:
         vs = data.variable_series(code, since)
         tl = data.index_series("TAIEX", since)
         name = defs.set_index("code").loc[code, "name"]
-        st.plotly_chart(ui.line_chart(tl, "trade_date", "close", "加權指數", 240, "加權指數（點）"), width="stretch")
-        st.plotly_chart(ui.line_chart(vs, "obs_date", "value", name, 240, name), width="stretch")
+        ui.plot(ui.line_chart(tl, "trade_date", "close", "加權指數", 240, "加權指數（點）"))
+        ui.plot(ui.line_chart(vs, "obs_date", "value", name, 240, name))
         if len(vs) > 30 and len(tl) > 30:
             a = tl.set_index("trade_date")["close"].pct_change()
             b = vs.set_index("obs_date")["value"].pct_change()

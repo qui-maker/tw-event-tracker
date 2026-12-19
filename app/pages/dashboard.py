@@ -1,9 +1,9 @@
 """頁面一：首頁 Dashboard
 
 版面順序（資訊層級由上到下）：
-1. 台股市場概況（關鍵數字）＋ 事前判斷
-2. AI 今日市場分析（全寬，分成五塊）
-3. 今日國際重大事件 TOP 5
+1. 資料狀態列 ＋ 台股市場概況（關鍵數字）＋ 事前判斷
+2. AI 今日市場分析（全寬：概況與關鍵數字、主要因素；產業、變項；不確定因素，長內容收在展開區塊）
+3. 今日國際重大事件 TOP 5（垂直列表，標題連到事件詳細頁）
 4. 值得持續追蹤
 5. 市場數據圖表：加權指數 → 產業排行 → 國際經濟變項（分五類）→ 變項趨勢比較
 所有數字都來自資料庫的真實資料；沒有資料時顯示「資料尚未取得」。
@@ -31,15 +31,8 @@ if data.backend() == "none":
 STATUS = {"success": "成功", "partial": "部分成功", "failed": "失敗", "running": "執行中"}
 last = data.latest_trade_date()
 runs = data.runs(5)
-status = []
-if last:
-    status.append(f"最新台股收盤：{last:%Y-%m-%d}")
-if not runs.empty:
-    r0 = runs.iloc[0]
-    status.append(f"最近一次自動更新：{r0['started_at']:%m/%d %H:%M}（{r0['job']}，{STATUS.get(r0['status'], r0['status'])}）")
-st.caption("｜".join(status) or "資料庫目前沒有資料")
-
 if not last:
+    st.caption("資料庫目前沒有資料")
     ui.empty_state("還沒有任何台股資料。系統完成第一次回補後，這裡就會出現內容。")
     st.stop()
 
@@ -48,6 +41,13 @@ today_row = tx_all.iloc[-1]
 raw_lv = data.latest_variables()
 lv = raw_lv.set_index("code") if not raw_lv.empty else pd.DataFrame()
 varname = dict(zip(lv.index, lv["name"])) if not lv.empty else {}
+
+status = [f"資料日期 <b>{last:%Y-%m-%d}（{'一二三四五六日'[last.weekday()]}）收盤</b>"]
+if not runs.empty:
+    r0 = runs.iloc[0]
+    status.append(f"最後更新 <b>{r0['started_at']:%m/%d %H:%M}</b>（{ui.esc(r0['job'])}，{STATUS.get(r0['status'], r0['status'])}）")
+status.append("來源：證交所、櫃買中心、FRED、Yahoo Finance（非官方）、新聞 RSS")
+ui.status_bar(status)
 
 
 def var_note(code: str) -> str:
@@ -59,7 +59,7 @@ def var_note(code: str) -> str:
 
 
 # ═══════════════════════════ 1. 台股市場概況 ═══════════════════════════
-ui.section("台股市場概況", f"{last:%Y/%m/%d}（{'一二三四五六日'[last.weekday()]}）收盤")
+ui.section("台股市場概況", f"{last:%Y/%m/%d}（{'一二三四五六日'[last.weekday()]}）收盤；紅色＝上漲、綠色＝下跌（台股慣例）")
 tpex = data.index_series("TPEX", last - timedelta(days=10))
 br = data.breadth(last - timedelta(days=10))
 fl = data.flows(last - timedelta(days=10))
@@ -70,17 +70,19 @@ b = br[br["trade_date"].dt.date == last] if not br.empty else pd.DataFrame()
 f = fl[(fl["trade_date"].dt.date == last) & fl["investor"].str.contains("外資及陸資", na=False)] if not fl.empty else pd.DataFrame()
 t = tpex[tpex["trade_date"].dt.date == last] if not tpex.empty else pd.DataFrame()
 tx_note = f"{today_row['source']}・{last:%Y-%m-%d}"
+fnet = None if f.empty else f["net"].sum() / 1e8
 tiles = [
     ui.kpi("加權指數", today_row["close"], "點", 2, today_row["change"], pct, tx_note),
     ui.kpi("漲跌幅度等級", None, value_text=ui.tag(abs_label(pct), kind),
-           note=f"相對近 20 日：{rel_label(z)}" + ("" if z is None else f"（{z:+.1f} 個標準差）") + "・依決策紀錄 v1"),
+           note=f"相對近 20 日：{rel_label(z)}" + ("" if z is None else f"（{z:+.1f} 個標準差）") + "・決策紀錄 v1"),
     ui.kpi("成交金額", today_row["trade_value"] / 1e8 if ui.is_num(today_row["trade_value"]) else None, "億元", 0, note=tx_note),
     ui.kpi("上漲／下跌／持平", None, value_text=ui.missing() if b.empty else
-           f'<span style="font-size:1.2rem"><span style="color:{ui.UP}">{int(b.iloc[0]["advances"])}</span>／'
-           f'<span style="color:{ui.DOWN}">{int(b.iloc[0]["declines"])}</span>／{int(b.iloc[0]["unchanged"] or 0)}</span>',
+           f'<span style="color:{ui.UP}">{int(b.iloc[0]["advances"])}</span><span class="muted">／</span>'
+           f'<span style="color:{ui.DOWN}">{int(b.iloc[0]["declines"])}</span><span class="muted">／{int(b.iloc[0]["unchanged"] or 0)}</span>',
            note="上市股票家數" + ("" if b.empty else f"・{b.iloc[0]['source']}")),
-    ui.kpi("外資買賣超", None if f.empty else f["net"].sum() / 1e8, "億元", 2,
-           value_text=ui.missing() if f.empty else None, note="" if f.empty else f"{f.iloc[0]['source']}・{last:%Y-%m-%d}"),
+    ui.kpi("外資買賣超", fnet, "億元", 2, value_text=ui.missing() if f.empty else
+           f'<span style="color:{ui.color(fnet)}">{ui.fmt(fnet, 2, signed=True)}</span>',
+           note="" if f.empty else f"{f.iloc[0]['source']}・{last:%Y-%m-%d}"),
     ui.kpi("櫃買指數", None if t.empty else t.iloc[0]["close"], "點", 2,
            None, None if t.empty else t.iloc[0]["change_pct"], "" if t.empty else f"{t.iloc[0]['source']}・{last:%Y-%m-%d}",
            value_text=ui.missing() if t.empty else None),
@@ -116,11 +118,11 @@ with st.container(key="panel-pred"):
                         + "　　".join(parts) + "</div>", unsafe_allow_html=True)
         st.page_link("pages/relations.py", label="全部判斷與命中率 →")
 
-# ═══════════════════════════ 2. AI 今日市場分析 ═══════════════════════════
+# ═══════════════════════════ 2. AI 今日市場摘要（全寬） ═══════════════════════════
 reps = data.reports("daily")
 if reps.empty:
     ui.section("AI 今日市場分析")
-    ui.empty_state("還沒有日報。晚班（約台北 18:30～19:30）完成後會產生。")
+    ui.empty_state("還沒有日報。晚班（交易日約台北 15:30～16:30）完成後會產生。")
     rep, sec_ai, rep_day = None, {}, None
 else:
     rep = reps.iloc[0]
@@ -128,60 +130,64 @@ else:
     rep_day = pd.to_datetime(rep["period_key"]).date()
     ui.section("AI 今日市場分析",
                f"{ui.esc(rep['title'])}｜產生於 {rep['generated_at']:%m/%d %H:%M}｜模型：{ui.esc(rep['model'] or '—')}"
-               "｜AI 只使用本系統蒐集的資料，事實、推論、未確認分開標示")
+               "｜AI 只使用本系統蒐集的資料；【事實】【推論】【未確認】分開標示，推論不是已發生的市場結果")
+
+
+def para(label: str, text: str) -> str:
+    return (f"<div class='card-body' style='margin-bottom:10px'><b>{label}</b>　"
+            f"{ui.highlight_numbers(ui.esc(text))}</div>")
+
 
 if rep is not None:
     rep_events = data.events(rep_day, rep_day)
     if not sec_ai:
         st.warning("這份日報的 AI 段落沒有成功產生（多半是 AI 服務忙碌），下方產業與變項仍依當天事件列出。")
 
-    # 2-1 今日市場概況 ＋ 關鍵數字
-    a1, a2 = st.columns([3, 2], gap="large")
-    with a1:
-        with st.container(border=True, key="card-ai-overview"):
+    with st.container(border=True, key="card-ai-summary"):
+        a1, a2 = st.columns([5, 3], gap="large")
+        with a1:
+            # 2-1 今日市場概況
             st.markdown('<div class="overline">① 今日市場概況</div>', unsafe_allow_html=True)
             if sec_ai.get("market_overview") or sec_ai.get("international"):
-                st.markdown(f"<div class='card-body'><b>台股</b>　{ui.esc(sec_ai.get('market_overview', ''))}</div>",
-                            unsafe_allow_html=True)
-                st.markdown(f"<div class='card-body' style='margin-top:8px'><b>國際</b>　{ui.esc(sec_ai.get('international', ''))}</div>",
+                st.markdown(para("台股", sec_ai.get("market_overview", "")) + para("國際", sec_ai.get("international", "")),
                             unsafe_allow_html=True)
             elif sec_ai.get("summary"):
-                st.markdown(f"<div class='card-body'>{ui.esc(sec_ai['summary'])}</div>", unsafe_allow_html=True)
+                st.markdown(para("摘要", sec_ai["summary"]), unsafe_allow_html=True)
             else:
                 st.markdown(ui.missing("AI 概況"), unsafe_allow_html=True)
-    with a2:
-        rep_tx = tx_all[tx_all["trade_date"].dt.date == rep_day]
-        items = []
-        if not rep_tx.empty:
-            rr = rep_tx.iloc[0]
-            items.append(ui.kpi("加權指數", rr["close"], "點", 2, rr["change"], rr["change_pct"], f"{rr['source']}・{rep_day:%m/%d}"))
-        for code in ["SOX", "TSM_ADR", "US10Y"]:
-            if not lv.empty and code in lv.index:
-                v = lv.loc[code]
-                pts = str(v["unit"]).startswith("%")
-                items.append(ui.kpi(v["name"], v["value"], v["unit"], digits_for(v["value"]),
-                                    v["change"] if pts else None, None if pts else v["change_pct"], var_note(code),
-                                    unit_points="個百分點" if pts else None))
-        if items:
-            ui.kpi_grid(items, compact=True)
+        with a2:
+            st.markdown('<div class="overline">關鍵數字</div>', unsafe_allow_html=True)
+            rep_tx = tx_all[tx_all["trade_date"].dt.date == rep_day]
+            items = []
+            if not rep_tx.empty:
+                rr = rep_tx.iloc[0]
+                items.append(ui.kpi("加權指數", rr["close"], "點", 2, rr["change"], rr["change_pct"], f"{rr['source']}・{rep_day:%m/%d}"))
+            for code in ["SOX", "TSM_ADR", "US10Y"]:
+                if not lv.empty and code in lv.index:
+                    v = lv.loc[code]
+                    pts = str(v["unit"]).startswith("%")
+                    items.append(ui.kpi(v["name"], v["value"], v["unit"], digits_for(v["value"]),
+                                        v["change"] if pts else None, None if pts else v["change_pct"], var_note(code),
+                                        unit_points="個百分點" if pts else None))
+            if items:
+                ui.kpi_grid(items, compact=True)
+        # 2-2 主要影響因素（前三項，其餘展開）
+        st.markdown('<div class="overline" style="margin-top:6px">② 今日主要影響因素</div>', unsafe_allow_html=True)
+        factors = sec_ai.get("key_factors") or []
+        if not factors:
+            st.markdown(ui.missing("AI 影響因素"), unsafe_allow_html=True)
+        else:
+            st.markdown("<ul class='items'>" + "".join(
+                f"<li><span class='rank'>{i + 1}</span>{ui.highlight_numbers(ui.labelled(x))}</li>"
+                for i, x in enumerate(factors[:3])) + "</ul>", unsafe_allow_html=True)
+            if len(factors) > 3:
+                with st.expander(f"其他 {len(factors) - 3} 項因素"):
+                    st.markdown("<ul class='items'>" + "".join(f"<li>{ui.highlight_numbers(ui.labelled(x))}</li>"
+                                                               for x in factors[3:]) + "</ul>", unsafe_allow_html=True)
 
-    # 2-2 主要影響因素 ｜ 2-3 可能受影響的產業
-    b1, b2 = st.columns(2, gap="large")
+    # 2-3 可能受影響的產業 ｜ 2-4 值得觀察的經濟變項
+    b1, b2 = st.columns(2, gap="medium")
     with b1:
-        with st.container(border=True, key="card-ai-factors"):
-            st.markdown('<div class="overline">② 今日主要影響因素</div>', unsafe_allow_html=True)
-            factors = sec_ai.get("key_factors") or []
-            if not factors:
-                st.markdown(ui.missing("AI 影響因素"), unsafe_allow_html=True)
-            else:
-                st.markdown("<ul class='items'>" + "".join(
-                    f"<li><span class='rank'>{i + 1}</span>{ui.labelled(x)}</li>" for i, x in enumerate(factors[:3])) + "</ul>",
-                    unsafe_allow_html=True)
-                if len(factors) > 3:
-                    with st.expander(f"其他 {len(factors) - 3} 項因素"):
-                        st.markdown("<ul class='items'>" + "".join(f"<li>{ui.labelled(x)}</li>" for x in factors[3:]) + "</ul>",
-                                    unsafe_allow_html=True)
-    with b2:
         with st.container(border=True, key="card-ai-industries"):
             st.markdown('<div class="overline">③ 可能受到影響的產業</div>', unsafe_allow_html=True)
             ind_events: dict[str, list] = defaultdict(list)
@@ -200,23 +206,20 @@ if rep is not None:
                 secs = data.indices_on(rep_day)
                 actual = dict(zip(secs["index_code"], secs["change_pct"])) if not secs.empty else {}
                 rows = []
-                for name, evs in sorted(ind_events.items(), key=lambda kv: -len(kv[1]))[:6]:
+                for name, evs in sorted(ind_events.items(), key=lambda kv: -len(kv[1]))[:5]:
                     act = actual.get(INDUSTRIES.get(name))
                     act_html = ui.change_html(None, act) if ui.is_num(act) else ui.missing("類股資料")
                     dirs = Counter(d for _, _, d in evs)
                     reason = "；".join(f"{ui.esc(nm)}" for _, nm, _ in evs[:2]) + (f" 等 {len(evs)} 則" if len(evs) > 2 else "")
                     dir_html = "".join(ui.direction_tag(k) + (f"<span class='src'>×{v}</span> " if v > 1 else " ") for k, v in dirs.items())
                     rows.append(f"<li><div class='ind'><b>{ui.esc(name)}</b><span class='src'>{rep_day:%m/%d} 類股實際 {act_html}</span></div>"
-                                f"<div><span class='src'>AI 判斷：</span>{dir_html}</div>"
+                                f"<div><span class='src'>AI 推論的影響：</span>{dir_html}</div>"
                                 f"<div class='src'>依據事件：{reason}</div></li>")
                 st.markdown("<ul class='items'>" + "".join(rows) + "</ul>", unsafe_allow_html=True)
-                st.markdown("<div class='src'>AI 判斷屬於【推論】；類股實際漲跌來自證交所 MI_INDEX，同日變化不代表因果。"
+                st.markdown("<div class='src'>藍／橙標籤是 AI 推論的影響方向，紅／綠是證交所類股當天實際漲跌；同日變化不代表因果。"
                             + (f"另有 {unmatched} 項早期寫法無法對應證交所類股，未列出。" if unmatched else "") + "</div>",
                             unsafe_allow_html=True)
-
-    # 2-4 值得觀察的經濟變項 ｜ 2-5 不確定因素
-    c1, c2 = st.columns(2, gap="large")
-    with c1:
+    with b2:
         with st.container(border=True, key="card-ai-variables"):
             st.markdown('<div class="overline">④ 值得觀察的經濟變項</div>', unsafe_allow_html=True)
             cnt = Counter(v for vs in rep_events["affected_variables"] for v in (vs or [])) if not rep_events.empty else Counter()
@@ -224,26 +227,31 @@ if rep is not None:
                 st.markdown(ui.missing("相關變項"), unsafe_allow_html=True)
             else:
                 rows = []
-                for code, n in cnt.most_common(6):
+                for code, n in cnt.most_common(5):
                     if code not in lv.index:
                         rows.append(f"<li><b>{ui.esc(code)}</b>　{ui.missing()}</li>")
                         continue
                     v = lv.loc[code]
-                    rows.append(f"<li><b>{ui.esc(v['name'])}</b>　{ui.fmt(v['value'], digits_for(v['value']))} "
-                                f"<span class='src'>{ui.esc(v['unit'])}</span>　{ui.var_change_html(v)}"
-                                f"<br><span class='src'>{var_note(code)}｜{n} 則事件提到</span></li>")
+                    rows.append(f"<li><div class='ind'><b>{ui.esc(v['name'])}</b><span>{ui.fmt(v['value'], digits_for(v['value']))} "
+                                f"<span class='src'>{ui.esc(v['unit'])}</span>　{ui.var_change_html(v)}</span></div>"
+                                f"<span class='src'>{var_note(code)}｜{n} 則事件提到</span></li>")
                 st.markdown("<ul class='items'>" + "".join(rows) + "</ul>", unsafe_allow_html=True)
                 st.page_link("pages/variables.py", label="全部經濟變項 →")
-    with c2:
-        with st.container(border=True, key="card-ai-uncertain"):
-            st.markdown('<div class="overline">⑤ 不確定因素與分析限制</div>', unsafe_allow_html=True)
-            gaps = list(sec_ai.get("data_gaps") or [])
-            unconf = [f"【未確認】{x}" for xs in rep_events["unconfirmed"] for x in (xs or [])][:3] if not rep_events.empty else []
-            rows = [f"<li>{ui.labelled('【資料不足】' + x)}</li>" for x in gaps[:3]] + [f"<li>{ui.labelled(x)}</li>" for x in unconf]
-            rows.append("<li class='src'>分析限制：AI 只讀得到新聞標題，不是全文；單日漲跌同時受許多因素影響，"
-                        "同期變化不代表因果。</li>")
-            st.markdown("<ul class='items'>" + "".join(rows) + "</ul>", unsafe_allow_html=True)
-    st.page_link("pages/history.py", label="閱讀完整日報 →")
+
+    # 2-5 不確定因素（精簡顯示，其餘展開）
+    with st.container(border=True, key="card-ai-uncertain"):
+        st.markdown('<div class="overline">⑤ 不確定因素與分析限制</div>', unsafe_allow_html=True)
+        gaps = list(sec_ai.get("data_gaps") or [])
+        unconf = [f"【未確認】{x}" for xs in rep_events["unconfirmed"] for x in (xs or [])] if not rep_events.empty else []
+        rows = [f"<li>{ui.labelled('【資料不足】' + x)}</li>" for x in gaps] + [f"<li>{ui.labelled(x)}</li>" for x in unconf]
+        st.markdown("<ul class='items'>" + "".join(rows[:2]) + "<li class='src'>分析限制：AI 只讀得到新聞標題，不是全文；"
+                    "單日漲跌同時受許多因素影響，同期變化不代表因果。</li></ul>", unsafe_allow_html=True)
+        if len(rows) > 2:
+            with st.expander(f"其他 {len(rows) - 2} 項資料不足與未確認資訊"):
+                st.markdown("<ul class='items'>" + "".join(rows[2:]) + "</ul>", unsafe_allow_html=True)
+    lk1, lk2 = st.columns(2)
+    lk1.page_link("pages/history.py", label="閱讀完整日報 →")
+    lk2.page_link("pages/research.py", label="研究日誌（Claude 每日研究紀錄）→")
 
 # 問 AI 入口
 with st.container(key="panel-ask"):
@@ -254,7 +262,7 @@ with st.container(key="panel-ask"):
     for i, q in enumerate(["最近一個交易日台股為什麼這樣漲跌？", "最近最重要的國際事件可能影響哪些台灣產業？", "AI 的事前判斷目前準確嗎？"]):
         qcols[i].page_link("pages/ask.py", label=q, query_params={"q": q})
 
-# ═══════════════════════════ 3. 今日國際重大事件 TOP 5 ═══════════════════════════
+# ═══════════════════════════ 3. 今日國際重大事件 TOP 5（垂直列表） ═══════════════════════════
 ev = data.events(date.today() - timedelta(days=3))
 if ev.empty:
     ui.section("今日國際重大事件 TOP 5")
@@ -264,70 +272,32 @@ else:
     latest_day = ev["analysis_date"].max()
     top = ev[ev["analysis_date"] == latest_day].sort_values(["importance", "id"], ascending=[False, True]).head(5)
     ui.section("今日國際重大事件 TOP 5",
-               f"分析日期 {latest_day:%Y-%m-%d}｜AI 每天早上從過去約 24 小時的國際新聞辨識，依重要程度排序")
+               f"分析日期 {latest_day:%Y-%m-%d}｜AI 每天早上從過去約 24 小時的國際新聞辨識，依重要程度排序；點標題看完整分析")
     ev_news = data.news_for_events(tuple(top["id"]))
 
 
-def event_card(rank: int, e: pd.Series):
-    with st.container(border=True, key=f"card-ev-{e['id']}"):
-        # 第一層：標題、重要程度、影響方向
-        st.markdown(f"<div class='card-title'><span class='rank'>{rank}</span>{ui.esc(e['name'])}</div>"
-                    f"{ui.importance_tag(e['importance'])}{ui.direction_tag(e['direction'])}"
-                    f"<span class='src'>對台股大盤的可能方向（AI 推論）</span>", unsafe_allow_html=True)
-        # 第二層：分類、日期、編號
-        first = ui.date_str(e["first_published_at"], "%Y-%m-%d %H:%M") if ui.is_num(e["first_published_at"]) else "不明"
-        chain = f"・延續自 {e['related_event_id']}" if isinstance(e.get("related_event_id"), str) else ""
-        st.markdown(f"<div class='card-meta'>{ui.tag(e['event_type'])} 事件發生：{ui.date_str(e['occurred_date'])}"
-                    f"・首則新聞發布：{first}・{e['id']}{chain}</div>", unsafe_allow_html=True)
-        # 第三層：摘要
-        st.markdown(f"<div class='card-body'>{ui.esc(e['summary'] or '')}</div>", unsafe_allow_html=True)
-        # 第四層：變項與產業
-        variables = "、".join(varname.get(v, v) for v in (e["affected_variables"] or [])) or "—"
-        industries = "、".join(e["affected_industries"] or []) or "—"
-        st.markdown(f"<div class='kv'><b>可能影響的變項</b>{ui.esc(variables)}</div>"
-                    f"<div class='kv'><b>可能影響的產業</b>{ui.esc(industries)}</div>", unsafe_allow_html=True)
-        # 第五層：原始新聞與完整分析
-        nw = ev_news[ev_news["event_id"] == e["id"]] if not ev_news.empty else pd.DataFrame()
-        if nw.empty:
-            st.markdown("<div class='src' style='margin-top:8px'>原始新聞：資料尚未取得</div>", unsafe_allow_html=True)
-        else:
-            links = "、".join(f"<a href='{ui.esc(n['url'])}' target='_blank' rel='noopener'>{ui.esc(n['source_name'] or '新聞')}</a>"
-                              for _, n in nw.head(3).iterrows())
-            st.markdown(f"<div class='src' style='margin-top:8px'>原始新聞（{len(nw)} 則）：{links}"
-                        + ("…" if len(nw) > 3 else "") + "</div>", unsafe_allow_html=True)
-        with st.expander("查看完整分析"):
-            for x in e["facts"] or []:
-                ids = "、".join(str(i) for i in x.get("news_ids", []))
-                st.markdown(f"<div class='card-body'>{ui.labelled('【事實】' + x.get('text', ''))}"
-                            f"<span class='src'>　新聞 {ids}</span></div>", unsafe_allow_html=True)
-            for x in e["inferences"] or []:
-                st.markdown(f"<div class='card-body'>{ui.labelled('【推論】' + x)}</div>", unsafe_allow_html=True)
-            for x in e["unconfirmed"] or []:
-                st.markdown(f"<div class='card-body'>{ui.labelled('【未確認】' + x)}</div>", unsafe_allow_html=True)
-            if e["pathway"]:
-                st.markdown(f"<div class='kv'><b>傳導路徑</b>{' → '.join(ui.esc(p) for p in e['pathway'])}</div>",
-                            unsafe_allow_html=True)
-            if e["data_gaps"]:
-                st.markdown(f"<div class='kv'><b>資料不足</b>{'；'.join(ui.esc(x) for x in e['data_gaps'])}</div>",
-                            unsafe_allow_html=True)
-            if not nw.empty:
-                st.markdown("<div class='kv'><b>全部原始新聞</b></div>" + "".join(
-                    f"<div class='src'>#{int(n['news_id'])}　<a href='{ui.esc(n['url'])}' target='_blank' rel='noopener'>"
-                    f"{ui.esc(n['title'])}</a>　{ui.esc(n['source_name'] or '')}・{ui.date_str(n['published_at'], '%m/%d %H:%M')}</div>"
-                    for _, n in nw.iterrows()), unsafe_allow_html=True)
-            st.page_link("pages/events.py", label="開啟事件詳細頁 →", query_params={"event": e["id"]})
+def event_row(rank: int, e: pd.Series) -> str:
+    """一則事件：標題是視覺重點；分類、日期、來源放在次要的一行；摘要最多三行。"""
+    first = ui.date_str(e["first_published_at"], "%m/%d %H:%M") if ui.is_num(e["first_published_at"]) else "不明"
+    nw = ev_news[ev_news["event_id"] == e["id"]] if not ev_news.empty else pd.DataFrame()
+    srcs = "、".join(dict.fromkeys(str(x) for x in nw["source_name"].dropna().head(3))) if not nw.empty else "資料尚未取得"
+    chain = f"・延續自 {ui.esc(e['related_event_id'])}" if isinstance(e.get("related_event_id"), str) else ""
+    inds = "".join(ui.tag(x) for x in (e["affected_industries"] or [])[:3])
+    href = f"events?event={ui.esc(e['id'])}"
+    return (f"<div class='evrow'><div class='r'>{rank:02d}</div><div class='b'>"
+            f"<div class='h'><a href='{href}' target='_self' style='color:inherit;text-decoration:none'>{ui.esc(e['name'])}</a></div>"
+            f"<div class='m'>{ui.tag(e['event_type'])}{ui.importance_tag(e['importance'])}"
+            f"{ui.direction_tag(e['direction'])}<span>對台股的可能影響（AI 推論）</span><br>"
+            f"首則新聞 {first}・來源 {ui.esc(srcs)}{'' if nw.empty else f'（{len(nw)} 則）'}・{ui.esc(e['id'])}{chain}</div>"
+            f"<div class='x'>{ui.esc(e['summary'] or '')}</div>"
+            + (f"<div class='c'><span class='src'>相關產業　</span>{inds}</div>" if inds else "")
+            + "</div></div>")
 
 
 if not top.empty:
-    rows = list(top.iterrows())
-    event_card(1, rows[0][1])
-    for i in range(1, len(rows), 2):
-        cols = st.columns(2, gap="medium")
-        for j, col in enumerate(cols):
-            if i + j < len(rows):
-                with col:
-                    event_card(i + j + 1, rows[i + j][1])
-    st.page_link("pages/events.py", label="全部事件、篩選與時間軸 →")
+    with st.container(border=True, key="card-top5"):
+        st.markdown("".join(event_row(i + 1, r) for i, (_, r) in enumerate(top.iterrows())), unsafe_allow_html=True)
+    st.page_link("pages/events.py", label="全部事件、篩選、時間軸與完整分析 →")
 
 # ═══════════════════════════ 4. 值得持續追蹤 ═══════════════════════════
 ui.section("值得持續追蹤", "AI 建議觀察的事項，以及近一週持續有後續發展的事件")
@@ -373,8 +343,8 @@ if not evm.empty:
     m = pd.merge_asof(m.sort_values("d"), tx[["trade_date", "close"]].sort_values("trade_date"),
                       left_on="d", right_on="trade_date", direction="backward").dropna(subset=["close"])
     markers = pd.DataFrame({"x": m["trade_date"], "y": m["close"], "text": m["name"]})
-ui.plot(ui.line_chart(tx, "trade_date", "close", "加權指數", 420, None, markers, unit="點"), key="tx_main")
-ui.plot(ui.change_bars(tx, "trade_date", "change_pct", "每日漲跌幅", 150), key="tx_bars")
+ui.plot(ui.line_chart(tx, "trade_date", "close", "加權指數", 320, None, markers, unit="點"), key="tx_main")
+ui.plot(ui.change_bars(tx, "trade_date", "change_pct", "每日漲跌幅", 170), key="tx_bars")
 st.markdown(ui.source_line(ui.sources_of(tx), last) +
             "<div class='src'>上圖為收盤指數（◆＝重要程度 4 以上的事件，標在事件分析日或之前最近的交易日）；下圖為每日漲跌幅（%）。</div>",
             unsafe_allow_html=True)
@@ -437,7 +407,7 @@ for i in range(0, len(codes), 2):
             if s.empty:
                 st.markdown(ui.missing(), unsafe_allow_html=True)
             else:
-                ui.plot(ui.line_chart(s, "obs_date", "value", v["name"], 240, None, unit=str(v["unit"]), digits=dg),
+                ui.plot(ui.line_chart(s, "obs_date", "value", v["name"], 270, None, unit=str(v["unit"]), digits=dg),
                         key=f"var_{code}")
             st.markdown(ui.source_line(v["source"], v["date"], unofficial=not bool(v.get("is_official", True)))
                         + "<div class='gap-after'></div>", unsafe_allow_html=True)

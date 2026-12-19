@@ -110,7 +110,7 @@ def test_dashboard_sections_and_cards(seeded):
                   "⑤ 不確定因素與分析限制", "產業表現排行", "國際經濟變項", "變項趨勢比較"]:
         assert title in html, f"首頁缺少：{title}"
     assert "測試事件" in html                      # 事件卡片來自資料庫
-    assert "查看完整分析" in [e.label for e in at.expander]
+    assert "events?event=" in html                 # 事件標題連到事件詳細頁（第二輪改版：不再每張卡片放展開按鈕）
     assert len(at.get("plotly_chart")) >= 5        # 加權指數、漲跌幅、類股、變項、比較
 
 
