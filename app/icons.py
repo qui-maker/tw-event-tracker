@@ -57,27 +57,40 @@ def _mask_url(name: str) -> str:
 
 def nav_css() -> str:
     """導覽列樣式：Lucide 圖示、選取狀態、滑過效果、窄螢幕時的間距。"""
-    links = 'a[data-testid="stTopNavLink"]', 'a[data-testid="stTopNavDropdownLink"]'
+    # 上方導覽列、收合清單（N more）、窄螢幕時改放在側邊欄的導覽，三處用同一套圖示與狀態
+    kinds = ('a[data-testid="stTopNavLink"]', 'a[data-testid="stTopNavDropdownLink"]',
+             'a[data-testid="stSidebarNavLink"]')
     rules = []
     for path, name in NAV_ICONS.items():
         ends = [f"/{path}"] + (["/"] if path == "dashboard" else [])  # 首頁的網址是網站根目錄
-        sel = ", ".join(f'{a}[href$="{e}"]::before' for a in links for e in ends)
+        sel = ", ".join(f'{a}[href$="{e}"]::before' for a in kinds for e in ends)
         rules.append(f"{sel} {{-webkit-mask-image: {_mask_url(name)}; mask-image: {_mask_url(name)};}}")
+
+    def each(suffix: str) -> str:
+        return ", ".join(f"{a}{suffix}" for a in kinds)
+
+    A, H, C = each(""), each(":hover"), each('[aria-current="page"]')
+    P = ", ".join(f"{a} {t}" for a in kinds for t in ("span", "p"))
+    B, CB, HB = each("::before"), each('[aria-current="page"]::before'), each(":hover::before")
     return f"""
 <style>
 /* 導覽列：Lucide 線條圖示（app/icons.py） */
 [data-testid="stTopNav"] {{gap: 2px;}}
-{links[0]}, {links[1]} {{gap: 8px !important; border-radius: 7px !important; padding: 0 10px !important;
+{A} {{gap: 8px !important; border-radius: 7px !important; padding: 0 10px !important;
   color: {COLOR} !important; background: transparent !important; transition: background-color .15s ease;}}
-{links[0]} p, {links[1]} p {{color: inherit !important; font-size: .9rem;}}
-{links[0]}:hover, {links[1]}:hover {{background: rgba(150, 174, 204, .10) !important;}}
-{links[0]}[aria-current="page"], {links[1]}[aria-current="page"] {{background: rgba(150, 174, 204, .20) !important; color: {ACTIVE} !important;}}
-{links[0]}::before, {links[1]}::before {{content: ""; flex: 0 0 {SIZE}px; width: {SIZE}px; height: {SIZE}px;
+{P} {{color: inherit !important;}}
+{H} {{background: rgba(150, 174, 204, .10) !important;}}
+{C} {{background: rgba(150, 174, 204, .20) !important; color: {ACTIVE} !important;}}
+{B} {{content: ""; flex: 0 0 {SIZE}px; width: {SIZE}px; height: {SIZE}px;
   background-color: {COLOR}; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-size: contain; mask-size: contain; -webkit-mask-position: center; mask-position: center;}}
-{links[0]}[aria-current="page"]::before, {links[1]}[aria-current="page"]::before,
-{links[0]}:hover::before, {links[1]}:hover::before {{background-color: {ACTIVE};}}
+{CB}, {HB} {{background-color: {ACTIVE};}}
 {chr(10).join(rules)}
-@media (max-width: 760px) {{ {links[0]} {{padding: 0 8px !important;}} }}
+/* 螢幕較窄時收進「N more」的分頁：按鈕樣式一致；目前頁面在收合清單裡時，按鈕顯示選取狀態 */
+button[data-testid="stTopNavSection"] {{border-radius: 7px !important; color: {COLOR} !important; transition: background-color .15s ease;}}
+button[data-testid="stTopNavSection"]:hover {{background: rgba(150, 174, 204, .10) !important;}}
+[data-testid="stTopNav"]:has(.rc-overflow-item[aria-hidden="true"] a[aria-current="page"]) button[data-testid="stTopNavSection"]
+  {{background: rgba(150, 174, 204, .20) !important; color: {ACTIVE} !important;}}
+@media (max-width: 760px) {{ {kinds[0]} {{padding: 0 8px !important;}} }}
 </style>
 """

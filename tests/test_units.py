@@ -242,7 +242,8 @@ def test_lucide_nav_icons():
     assert not re.search(r"st\.Page\([^)]*icon=", app_src)        # 導覽列不再用 Emoji 圖示
     css = icons.nav_css()
     for p in paths:
-        assert f'[href$="/{p}"]::before' in css
+        for kind in ("stTopNavLink", "stTopNavDropdownLink", "stSidebarNavLink"):   # 上方、收合清單、窄螢幕側邊欄
+            assert f'a[data-testid="{kind}"][href$="/{p}"]::before' in css
     assert css.count("mask-image: url(") == 2 * len(paths)
     s = icons.svg("globe", 18)
     assert 'stroke-width="1.8"' in s and 'width="18"' in s and "<circle" in s
