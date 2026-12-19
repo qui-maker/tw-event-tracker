@@ -280,8 +280,10 @@ def mark_late(p: pd.DataFrame) -> pd.DataFrame:
 @st.cache_data(ttl=CACHE_TTL)
 def reports(kind: str | None = None) -> pd.DataFrame:
     f = (("kind", "eq", kind),) if kind else ()
-    return _dates(select("reports", "id, kind, period_key, version, title, summary, sections, model, generated_at",
-                         f, order="generated_at", desc=True, limit=2000), "generated_at")
+    df = _dates(select("reports", "id, kind, period_key, version, title, summary, sections, model, generated_at",
+                       f, order="generated_at", desc=True, limit=2000), "generated_at")
+    # 依報告期間與版本排序（補產生的舊日報產生時間較晚，不能排在最新一份的前面）
+    return df.sort_values(["period_key", "version"], ascending=False).reset_index(drop=True) if not df.empty else df
 
 
 @st.cache_data(ttl=CACHE_TTL)

@@ -101,6 +101,11 @@ hr {{border-color: {BORDER} !important;}}
 .kpi .v small {{font-size:.76rem; font-weight:500; color:{MUTED}; margin-left:3px;}}
 .kpi .d {{font-size:.84rem; font-weight:600; font-variant-numeric: tabular-nums; margin-top:2px;}}
 .kpi .n {{font-size:.72rem; color:{MUTED}; margin-top:auto; padding-top:6px; line-height:1.4;}}
+.kpis.cols6 {{grid-template-columns: repeat(6, minmax(0, 1fr));}}
+.kpis.cols7 {{grid-template-columns: repeat(7, minmax(0, 1fr));}}
+.kpis.cols4 {{grid-template-columns: repeat(4, minmax(0, 1fr));}}
+.kpis.cols2 {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
+@media (max-width: 1180px) {{ .kpis.cols6, .kpis.cols7 {{grid-template-columns: repeat(3, minmax(0, 1fr));}} }}
 .kpis.compact .kpi .v {{font-size:1.12rem;}}
 .kpis.compact .kpi {{padding:10px 12px;}}
 
@@ -307,8 +312,10 @@ def kpi(label: str, value, unit: str = "", digits: int = 2, delta=None, pct=None
             + (f'<div class="n">{note}</div>' if note else "") + "</div>")
 
 
-def kpi_grid(items: list[str], compact: bool = False):
-    st.markdown(f'<div class="kpis{" compact" if compact else ""}">{"".join(items)}</div>', unsafe_allow_html=True)
+def kpi_grid(items: list[str], compact: bool = False, cols: int | None = None):
+    """指標卡排成一列；cols 指定寬螢幕的欄數（6、7 或 4），窄螢幕自動變 3 欄或 2 欄，卡片等高。"""
+    cls = "kpis" + (" compact" if compact else "") + (f" cols{cols}" if cols else "")
+    st.markdown(f'<div class="{cls}">{"".join(items)}</div>', unsafe_allow_html=True)
 
 
 def source_line(source: str | None, when=None, unofficial: bool = False) -> str:

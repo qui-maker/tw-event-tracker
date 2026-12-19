@@ -53,7 +53,7 @@ ui.kpi_grid([
            f'<span style="color:{ui.color(fnet)}">{ui.fmt(fnet, 2, True)}</span>', note="證交所 BFI82U"),
     ui.kpi("櫃買指數", None if t0.empty else t0.iloc[0]["close"], "點", 2, None, None if t0.empty else t0.iloc[0]["change_pct"],
            "" if t0.empty else f"{t0.iloc[0]['source']}・{last:%m/%d}", value_text=ui.missing() if t0.empty else None),
-])
+], cols=7)
 
 tab1, tab2, tab3 = st.tabs(["大盤", "產業", "個股"])
 

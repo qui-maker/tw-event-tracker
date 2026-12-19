@@ -87,7 +87,7 @@ tiles = [
            None, None if t.empty else t.iloc[0]["change_pct"], "" if t.empty else f"{t.iloc[0]['source']}・{last:%Y-%m-%d}",
            value_text=ui.missing() if t.empty else None),
 ]
-ui.kpi_grid(tiles)
+ui.kpi_grid(tiles, cols=6)
 
 # 事前判斷（目標交易日的 AI 與對照規則）
 pr = data.predictions()
@@ -105,17 +105,19 @@ with st.container(key="panel-pred"):
                         '寫下當天大盤方向，收盤後自動比對。</div>', unsafe_allow_html=True)
         else:
             tday = nxt["target_trading_day"].max()
-            parts = []
+            parts, late = [], []
             for _, p in nxt[nxt["target_trading_day"] == tday].iterrows():
                 who = "AI" if p["kind"] == "ai" else "對照規則（費半方向）"
                 res = p.get("result") if isinstance(p.get("result"), str) else "待評估"
                 if p.get("written_late") is True:
-                    res += f"（{p['created_at']:%H:%M} 才寫入，晚於開盤，不算事前）"
+                    late.append(f"{p['created_at']:%H:%M}")
                 parts.append(f"<b>{who}</b> {ui.direction_tag(p['direction'])}"
                              + (f"<span class='src'>信心 {p['confidence']}・</span>" if isinstance(p["confidence"], str) else "")
                              + f"<span class='src'>{res}</span>")
+            note = (f"<div class='src' style='margin-top:4px'>這一天的判斷在 {max(late)} 才寫入，晚於 09:00 開盤，"
+                    "不列入事前判斷統計（決策紀錄 #59）。</div>") if late else ""
             st.markdown(f"<div class='card-body'>目標交易日 <b>{tday:%Y-%m-%d}</b>（加權指數收盤相對前一交易日）<br>"
-                        + "　　".join(parts) + "</div>", unsafe_allow_html=True)
+                        + "　　".join(parts) + "</div>" + note, unsafe_allow_html=True)
         st.page_link("pages/relations.py", label="全部判斷與命中率 →")
 
 # ═══════════════════════════ 2. AI 今日市場摘要（全寬） ═══════════════════════════
@@ -125,7 +127,8 @@ if reps.empty:
     ui.empty_state("還沒有日報。晚班（交易日約台北 15:30～16:30）完成後會產生。")
     rep, sec_ai, rep_day = None, {}, None
 else:
-    rep = reps.iloc[0]
+    # 補產生的舊日報（例如 12/19 才補的 12/16）產生時間較晚，所以依報告日期、版本挑最新的一份
+    rep = reps.sort_values(["period_key", "version"], ascending=False).iloc[0]
     sec_ai = rep["sections"] or {}
     rep_day = pd.to_datetime(rep["period_key"]).date()
     ui.section("AI 今日市場分析",
@@ -170,7 +173,7 @@ if rep is not None:
                                         v["change"] if pts else None, None if pts else v["change_pct"], var_note(code),
                                         unit_points="個百分點" if pts else None))
             if items:
-                ui.kpi_grid(items, compact=True)
+                ui.kpi_grid(items, compact=True, cols=2)
         # 2-2 主要影響因素（前三項，其餘展開）
         st.markdown('<div class="overline" style="margin-top:6px">② 今日主要影響因素</div>', unsafe_allow_html=True)
         factors = sec_ai.get("key_factors") or []
