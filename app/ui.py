@@ -79,7 +79,7 @@ hr {{border-color: {BORDER} !important;}}
 .lbl.infer {{background: rgba(179,157,219,.16); color:{UNC};}}
 .lbl.unconf {{background: rgba(217,164,65,.16); color:{WARN};}}
 .lbl.gap {{background: {RAISED}; color:{MUTED}; border:1px solid {BORDER};}}
-.lbl.impact {{background: rgba(224,144,74,.16); color:{NEG};}}
+.lbl.impact {{background: {RAISED}; color:{MUTED}; border:1px solid {BORDER};}}
 .ind {{display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap;}}
 .ind b {{font-size:.95rem;}}
 .num.up {{color:{UP}; font-weight:600;}} .num.down {{color:{DOWN}; font-weight:600;}} .num.hl {{color:{INK}; font-weight:600;}}
@@ -133,7 +133,7 @@ hr {{border-color: {BORDER} !important;}}
 /* 傳導路徑（節點＋箭頭） */
 .flow {{display:flex; flex-wrap:wrap; align-items:stretch; gap:6px; margin:6px 0 4px;}}
 .flow .node {{background:{RAISED}; border:1px solid {BORDER}; border-radius:8px; padding:8px 12px; font-size:.86rem;
-             line-height:1.5; color:{INK}; max-width:260px;}}
+             line-height:1.5; color:{INK}; flex:1 1 0; min-width:150px;}}
 .flow .node .k {{display:block; font-size:.68rem; color:{MUTED}; letter-spacing:.06em; margin-bottom:2px;}}
 .flow .node.end {{border-color: rgba(91,155,213,.6);}}
 .flow .arr {{align-self:center; color:{MUTED}; font-size:1rem;}}
@@ -161,7 +161,7 @@ hr {{border-color: {BORDER} !important;}}
   .kpis {{grid-template-columns: repeat(2, minmax(0, 1fr));}}
   .kpi .v {{font-size: 1.15rem;}}
   .sec {{margin-top: 1.5rem;}}
-  .flow .node {{max-width:100%;}}
+  .flow .node {{flex-basis:100%;}}
   .evrow {{gap:8px;}}
 }}
 </style>

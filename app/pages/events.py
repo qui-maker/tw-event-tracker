@@ -49,7 +49,8 @@ with c1:
     fig = ui.base_layout(fig, 300)
     fig.update_layout(showlegend=False, hovermode="closest", margin=dict(l=8, r=30, t=8, b=8))
     fig.update_traces(textfont=dict(color=ui.INK))
-    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", automargin=True)
+    fig.update_yaxes(autorange="reversed", gridcolor="rgba(0,0,0,0)", automargin=True,
+                     tickmode="array", tickvals=list(cnt["type"]), ticktext=list(cnt["type"]))  # 每個類型都要顯示
     ui.plot(fig, key="ev_types")
 with c2:
     fig = go.Figure()
