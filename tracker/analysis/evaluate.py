@@ -1,4 +1,7 @@
-"""事後評估：用固定規則比對事前判斷與實際收盤（不經過 AI）。"""
+"""事後評估：用固定規則比對事前判斷與實際收盤（不經過 AI）。
+
+是否為「事前」一律以實際寫入時間（created_at）是否早於目標交易日 09:00 判斷（決策紀錄 #59）。
+"""
 from __future__ import annotations
 
 from datetime import date, timedelta
@@ -10,7 +13,7 @@ from tracker.db import fetch_all, insert_ignore
 
 def run(conn, log, today: date) -> int:
     pending = fetch_all(conn, """
-        select p.id, p.direction, p.target_trading_day, p.is_ex_ante
+        select p.id, p.direction, p.target_trading_day, (p.is_ex_ante and p.created_at < ((p.target_trading_day + time '09:00') at time zone 'Asia/Taipei')) as is_ex_ante
         from predictions p
         where p.target_trading_day <= %s
           and not exists (select 1 from evaluations e where e.prediction_id = p.id and e.method_version = %s)

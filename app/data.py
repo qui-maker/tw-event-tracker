@@ -260,6 +260,17 @@ def predictions() -> pd.DataFrame:
     p = _dates(p, "target_trading_day", "created_at")
     if not e.empty:
         p = p.merge(e, left_on="id", right_on="prediction_id", how="left")
+    return mark_late(p)
+
+
+def mark_late(p: pd.DataFrame) -> pd.DataFrame:
+    """是否為事前判斷，一律以實際寫入時間早於目標交易日 09:00（台北）判斷（決策紀錄 #59：
+    12/18 的判斷在 09:12 才寫入，資料庫卻標為事前；紀錄不可修改，所以在讀取時更正）。"""
+    if "created_at" in p.columns and "is_ex_ante" in p.columns:
+        opens = pd.to_datetime(p["target_trading_day"]).dt.tz_localize("Asia/Taipei") + pd.Timedelta(hours=9)
+        late = p["created_at"].notna() & (p["created_at"] >= opens)
+        p["is_ex_ante"] = p["is_ex_ante"].astype(bool) & ~late
+        p["written_late"] = late
     return p
 
 

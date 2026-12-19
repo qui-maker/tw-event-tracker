@@ -5,8 +5,11 @@
 3. 用固定規則評估目標日是今天的事前判斷
 4. 產生《YYYY/MM/DD 台股與世界重大事件日報》
 
-執行：python -m jobs.evening            （今天）
+執行：python -m jobs.evening            （今天；也會自動補齊前 7 天缺漏的交易日）
       python -m jobs.evening --date 2026-11-12   （補跑指定日期）
+
+自動補齊（決策紀錄 #57）：GitHub 排程自 2026-12-15 起常延遲數小時，甚至整天沒有執行，
+某些交易日的類股、法人、日報就會漏掉。所以每次執行都先檢查前 7 天的交易日，缺什麼就用日期補抓。
 """
 import argparse
 from datetime import date, timedelta
@@ -15,7 +18,7 @@ from dotenv import load_dotenv
 
 from tracker import reports
 from tracker.analysis import evaluate
-from tracker.calendar import mark_trading_days
+from tracker.calendar import is_trading_day, mark_trading_days
 from tracker.collectors import macro, tpex, twse
 from tracker.db import fetch_one, RunLog, connect, insert_ignore, step, upsert
 from tracker.utils import now_taipei, today_taipei
@@ -43,6 +46,67 @@ def missing_inputs(conn, d: date) -> list[str]:
     return [name for name, sql in checks.items() if not fetch_one(conn, sql, (d,))]
 
 
+CATCHUP_DAYS = 7
+
+
+def days_to_catch_up(conn, d: date) -> list[date]:
+    """d 之前 7 天內、缺日報或缺類股／法人資料的交易日（由舊到新）。"""
+    out = []
+    for k in range(CATCHUP_DAYS, 0, -1):
+        x = d - timedelta(days=k)
+        if not is_trading_day(conn, x):
+            continue
+        no_report = fetch_one(conn, "select 1 as x from reports where kind = 'daily' and period_key = %s",
+                              (x.isoformat(),)) is None
+        if no_report or missing_inputs(conn, x):
+            out.append(x)
+    return out
+
+
+def collect_day(conn, log, d: date) -> None:
+    """可以指定日期抓取的證交所資料：類股指數、漲跌家數、上市個股、三大法人。"""
+    traded = False
+    with step(log, conn, f"類股指數、漲跌家數、上市個股（{d}）"):
+        res = twse.daily_close(d)
+        if res["stat"] != "OK":
+            print(f"  證交所回應：{res['stat']}（{d} 可能休市或資料尚未公布）")
+        else:
+            traded = True
+            # 加權指數一律以 FMTQIK 為準（決策紀錄），這裡只寫入類股與其他指數
+            sectors = [r for r in res["indices"] if r["index_code"] != "TAIEX"]
+            log.add("index_daily(類股)", insert_ignore(conn, "index_daily", sectors, conflict="index_code, trade_date"))
+            if res["breadth"]:
+                log.add("market_breadth", insert_ignore(conn, "market_breadth", [res["breadth"]], conflict="trade_date, market"))
+            save_stocks(conn, log, res["stocks"], "TWSE")
+    if not traded:
+        with step(log, conn, f"類股指數（OpenAPI 備援，{d}）"):
+            rows = [r for r in twse.indices_openapi_latest() if r["trade_date"] == d and r["index_code"] != "TAIEX"]
+            log.add("index_daily(類股備援)", insert_ignore(conn, "index_daily", rows, conflict="index_code, trade_date"))
+    with step(log, conn, f"三大法人（{d}）"):
+        log.add("institutional_flows", insert_ignore(conn, "institutional_flows", twse.institutional(d),
+                                                     conflict="trade_date, investor"))
+
+
+def catch_up(conn, log, d: date) -> None:
+    """補齊 d 之前缺漏的交易日：重抓資料、評估、產生（或改版）日報。"""
+    for x in days_to_catch_up(conn, d):
+        had_missing = missing_inputs(conn, x)
+        print(f"  補齊 {x}：{'缺 ' + '、'.join(had_missing) if had_missing else '缺日報'}")
+        if x.month != d.month or x.year != d.year:
+            with step(log, conn, f"加權指數 FMTQIK（{x:%Y-%m}）"):
+                rows = twse.fmtqik_month(x, exact_day=True)
+                log.add("index_daily(TAIEX)", insert_ignore(conn, "index_daily", rows, conflict="index_code, trade_date"))
+        collect_day(conn, log, x)
+        with step(log, conn, f"評估事前判斷（{x}）"):
+            evaluate.run(conn, log, x)
+        no_report = fetch_one(conn, "select 1 as x from reports where kind = 'daily' and period_key = %s",
+                              (x.isoformat(),)) is None
+        now_complete = not missing_inputs(conn, x)
+        if no_report or (had_missing and now_complete):
+            with step(log, conn, f"日報（補產生 {x}）"):
+                reports.build_daily(conn, log, x)
+
+
 def main():
     load_dotenv()
     parser = argparse.ArgumentParser()
@@ -63,26 +127,9 @@ def main():
             log.add("index_daily(TAIEX)", insert_ignore(conn, "index_daily", rows, conflict="index_code, trade_date"))
             mark_trading_days(conn, [r["trade_date"] for r in rows], "證交所 FMTQIK 成交資料")
 
-        traded = False
-        with step(log, conn, "類股指數、漲跌家數、上市個股"):
-            res = twse.daily_close(d)
-            if res["stat"] != "OK":
-                print(f"  證交所回應：{res['stat']}（今天可能休市或資料尚未公布）")
-            else:
-                traded = True
-                # 加權指數一律以 FMTQIK 為準（決策紀錄），這裡只寫入類股與其他指數
-                sectors = [r for r in res["indices"] if r["index_code"] != "TAIEX"]
-                log.add("index_daily(類股)", insert_ignore(conn, "index_daily", sectors, conflict="index_code, trade_date"))
-                if res["breadth"]:
-                    log.add("market_breadth", insert_ignore(conn, "market_breadth", [res["breadth"]], conflict="trade_date, market"))
-                save_stocks(conn, log, res["stocks"], "TWSE")
-        if not traded:
-            with step(log, conn, "類股指數（OpenAPI 備援）"):
-                rows = [r for r in twse.indices_openapi_latest() if r["trade_date"] == d and r["index_code"] != "TAIEX"]
-                log.add("index_daily(類股備援)", insert_ignore(conn, "index_daily", rows, conflict="index_code, trade_date"))
-        with step(log, conn, "三大法人"):
-            log.add("institutional_flows", insert_ignore(conn, "institutional_flows", twse.institutional(d),
-                                                         conflict="trade_date, investor"))
+        if not args.date:
+            catch_up(conn, log, d)
+        collect_day(conn, log, d)
         if not args.date:  # 下面這些 API 只有最新一天的資料
             with step(log, conn, "櫃買指數"):
                 log.add("index_daily(TPEX)", insert_ignore(conn, "index_daily", tpex.index_latest(), conflict="index_code, trade_date"))

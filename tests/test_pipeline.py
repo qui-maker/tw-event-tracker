@@ -122,6 +122,8 @@ def test_full_pipeline(env):
     from tracker.config import TAIPEI
     fixed_now = datetime(2026, 11, 13, 7, 15, tzinfo=TAIPEI)
     env.setattr(jobs.morning, "now_taipei", lambda: fixed_now)
+    from tracker.analysis import predict as predict_mod
+    env.setattr(predict_mod, "now_taipei", lambda: fixed_now)  # 「事前」以實際寫入時間判斷（決策紀錄 #59）
     jobs.morning.main([])
     evs = fetch_all(conn, "select * from events order by id")
     assert [e["id"] for e in evs] == ["EV-20261113-01", "EV-20261113-02"]
@@ -188,7 +190,11 @@ def test_full_pipeline(env):
     assert evals["PR-20261113-BASE"]["result"] == "未命中"
     assert evals["PR-20261113-AI"]["abs_grade_label"] == "小漲"
     assert evals["PR-20261113-AI"]["rel_grade_label"] in ("正常", "偏大", "異常", "極端")
-    rep = fetch_one(conn, "select * from reports where kind = 'daily'")
+    rep = fetch_one(conn, "select * from reports where kind = 'daily' and period_key = '2026-11-13'")
+    # 自動補齊：前 7 天缺日報的交易日也會補產生（排程延遲或整天沒執行時，決策紀錄 #57）
+    caught = {r["period_key"] for r in fetch_all(conn, "select period_key from reports where kind = 'daily'")}
+    assert {"2026-11-10", "2026-11-11", "2026-11-12"} <= caught
+    assert not jobs.evening.days_to_catch_up(conn, date(2026, 11, 14))
     assert "《2026/11/13 台股與世界重大事件日報》" in rep["content_md"] and "11/17 輝達財報" in rep["content_md"]
     runs = fetch_all(conn, "select job, status, errors from pipeline_runs order by id")
     assert all(r["status"] in ("success", "partial") for r in runs), runs

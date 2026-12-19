@@ -74,6 +74,9 @@ def main(argv=None):
             log.add("variable_values", insert_ignore(conn, "variable_values", rows, conflict="variable_code, obs_date"))
 
         event_ids = []
+        # 排程延遲時，同一天可能有兩次早班（例如 12/16 有 13 則事件，一半重複），所以今天已分析過就不重做
+        skip_events = skip_events or fetch_one(
+            conn, "select 1 as x from events where analysis_date = %s", (today,)) is not None
         if skip_events:
             print("  今天的事件已經分析過，不重做（避免重複事件）")
         else:

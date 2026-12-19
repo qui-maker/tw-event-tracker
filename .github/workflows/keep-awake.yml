@@ -1,0 +1,21 @@
+name: 保持網站喚醒
+on:
+  schedule:
+    - cron: "41 */4 * * *"   # 每 4 小時打開一次網站（GitHub 排程可能延遲，實際間隔會更長）
+  workflow_dispatch:
+concurrency:
+  group: keep-awake
+  cancel-in-progress: true
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install playwright==1.66.1 && python -m playwright install --with-deps chromium
+      - run: python scripts/keep_awake.py

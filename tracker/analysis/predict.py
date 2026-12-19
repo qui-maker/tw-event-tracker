@@ -10,7 +10,7 @@ from tracker.analysis.llm import generate_json
 from tracker.analysis.prompts import COMMON_RULES, PREDICTION_TASK, PredictionOut
 from tracker.calendar import market_open
 from tracker.config import TAIPEI, OVERNIGHT_VARIABLES, PROMPT_VERSION
-from tracker.utils import change_text
+from tracker.utils import change_text, now_taipei
 from tracker.db import fetch_all, fetch_one, insert_ignore
 
 
@@ -67,7 +67,7 @@ def baseline(conn, log, target: date, now: datetime) -> bool:
            "direction": "上漲" if s["change_pct"] > 0 else "下跌", "confidence": None,
            "rationale": f"費城半導體指數 {s['date']} 收盤變動 {s['change_pct']:+.2f}%（{s['source']}）",
            "drivers": Jsonb([]), "pathways": Jsonb([]), "counterpoints": Jsonb([]), "event_ids": [],
-           "inputs": Jsonb({"SOX": s}), "is_ex_ante": now < market_open(target), "model": None,
+           "inputs": Jsonb({"SOX": s}), "is_ex_ante": now < market_open(target) and now_taipei() < market_open(target), "model": None,
            "prompt_version": "baseline-sox-v1"}
     insert_ignore(conn, "predictions", [row], conflict="id")
     conn.commit()
@@ -109,7 +109,7 @@ def ai_prediction(conn, log, target: date, now: datetime, event_ids: list[str]) 
            "counterpoints": Jsonb(out.counterpoints + [f"資料不足：{g}" for g in out.data_gaps]),
            "event_ids": [e["id"] for e in events],
            "inputs": Jsonb({"variables": variables, "taiex": taiex}),
-           "is_ex_ante": now < market_open(target), "model": model, "prompt_version": PROMPT_VERSION}
+           "is_ex_ante": now < market_open(target) and now_taipei() < market_open(target), "model": model, "prompt_version": PROMPT_VERSION}
     insert_ignore(conn, "predictions", [row], conflict="id")
     conn.commit()
     log.add("predictions(ai)", 1)

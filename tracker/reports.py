@@ -41,7 +41,7 @@ def _taiex_with_grades(conn, d: date) -> dict | None:
 
 def _hit_rates(conn, since: date | None = None) -> dict:
     sql = """select p.kind, e.result, e.abs_grade from evaluations e join predictions p on p.id = e.prediction_id
-             where p.is_ex_ante and e.result in ('命中','未命中')"""
+             where (p.is_ex_ante and p.created_at < ((p.target_trading_day + time '09:00') at time zone 'Asia/Taipei')) and e.result in ('命中','未命中')"""
     params = ()
     if since:
         sql += " and p.target_trading_day >= %s"

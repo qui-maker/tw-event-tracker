@@ -107,6 +107,8 @@ with st.container(key="panel-pred"):
             for _, p in nxt[nxt["target_trading_day"] == tday].iterrows():
                 who = "AI" if p["kind"] == "ai" else "對照規則（費半方向）"
                 res = p.get("result") if isinstance(p.get("result"), str) else "待評估"
+                if p.get("written_late") is True:
+                    res += f"（{p['created_at']:%H:%M} 才寫入，晚於開盤，不算事前）"
                 parts.append(f"<b>{who}</b> {ui.direction_tag(p['direction'])}"
                              + (f"<span class='src'>信心 {p['confidence']}・</span>" if isinstance(p["confidence"], str) else "")
                              + f"<span class='src'>{res}</span>")

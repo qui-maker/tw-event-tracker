@@ -215,3 +215,16 @@ def test_rss_rows_keep_source_time_and_drop_undated(monkeypatch):
     assert r["url"] == "https://news.google.com/rss/articles/abc" and r["published_at"] is not None
     rows = news._rss_rows(xml, "綜合財經", "媒體 RSS", "cnbc.com", "United States")
     assert [x["source_name"] for x in rows] == ["cnbc.com"] and rows[0]["title"] == "Chip stocks slide - Reuters"
+
+
+def test_late_written_prediction_is_not_ex_ante():
+    """早班 08:59 開始、09:12 才寫入的判斷（12/18 實例）不算事前；網站讀取時更正舊紀錄。"""
+    import sys
+    import pandas as pd
+    sys.path.insert(0, "app")
+    import data as app_data
+    p = pd.DataFrame({"target_trading_day": pd.to_datetime(["2026-12-18", "2026-12-17"]),
+                      "created_at": pd.to_datetime(["2026-12-18T01:12:26Z", "2026-12-16T22:40:00Z"]).tz_convert("Asia/Taipei"),
+                      "is_ex_ante": [True, True]})
+    out = app_data.mark_late(p)
+    assert out["is_ex_ante"].tolist() == [False, True] and out["written_late"].tolist() == [True, False]
